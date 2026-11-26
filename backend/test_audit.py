@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for backend/audit.py."""
 
+from backend import test_support  # noqa: F401  (must be first: isolates paths, blocks network)
 import unittest
 import tempfile
 import shutil

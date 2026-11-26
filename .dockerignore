@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.docker.example
+*.pyc
+__pycache__
+.venv
+node_modules
+dist
+.vercel
+data/audit_logs/*
+*.log

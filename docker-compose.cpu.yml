@@ -1,0 +1,39 @@
+services:
+  vocalis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vocalis-aac:cpu
+    container_name: vocalis-cpu
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      - AUTH_USERNAME=${AUTH_USERNAME:-admin}
+      - AUTH_PASSWORD=${AUTH_PASSWORD:-}
+      # AUTH_PASSWORD set => sign-in required for every paid/compute endpoint
+      # (suggestions, planning, TTS, transcription, voice cloning, metering, audit).
+      # Empty AUTH_SECRET => random per-process session secret.
+      - AUTH_SECRET=${AUTH_SECRET:-}
+      - VOCALIS_COOKIE_SECURE=${VOCALIS_COOKIE_SECURE:-}
+      - VOCALIS_CORS_ORIGINS=${VOCALIS_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:8000,http://127.0.0.1:8000}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      # "auto": local Faster-Whisper on CPU first, then Groq / Gemini cloud fallbacks.
+      # (STT_ENGINE=gemini without a GEMINI_API_KEY left no working STT path on CPU.)
+      - STT_ENGINE=${STT_ENGINE:-auto}
+      # A smaller Faster-Whisper model keeps CPU transcription responsive.
+      - FASTER_WHISPER_MODEL=${FASTER_WHISPER_MODEL:-Systran/faster-whisper-small}
+      - VOCALIS_AUDIT_LOG_DIR=/app/data/audit_logs
+      - VOCALIS_METERING_FILE=/app/data/metering.json
+      - VOCALIS_AGENT_STATE_FILE=/app/data/agent_state.json
+      - QWEN_VOICE_PROFILE_DIRECTORY=/app/data/voices
+      - QWEN_VOICE_PROFILE=/app/data/voices/saved_voice.pt
+      - QWEN_LEGACY_PROFILE_CLIENT_IDS=${QWEN_LEGACY_PROFILE_CLIENT_IDS:-}
+    volumes:
+      - ./data:/app/data
+      - hf-cache:/root/.cache/huggingface
+
+volumes:
+  hf-cache:
+    name: vocalis-hf-cache

@@ -1,3 +1,4 @@
+from backend import test_support  # noqa: F401  (must be first: isolates paths, blocks network)
 import unittest
 from fastapi.testclient import TestClient
 from backend.app import app

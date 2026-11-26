@@ -9,6 +9,13 @@ numpy>=1.26.0
 scipy>=1.10.0
 torch>=2.0.0
 qwen-tts
+nano-parakeet>=0.2.1
+# Primary local STT (backend/app.py); dev runtime uses faster-whisper 1.2.1.
+faster-whisper>=1.1.0,<2
+# WeSpeaker ONNX speaker encoder (backend/diarization.py); dev runtime uses 1.32.0.
+onnxruntime>=1.17,<2
+huggingface_hub>=0.20
+sentencepiece>=0.2.0
 resemblyzer==0.1.4
 # webrtcvad (Resemblyzer dependency) still imports pkg_resources.
 setuptools<81

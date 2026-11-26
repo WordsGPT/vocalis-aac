@@ -1,3 +1,4 @@
+from backend import test_support  # noqa: F401  (must be first: isolates paths, blocks network)
 import unittest
 import io
 import wave
@@ -8,6 +9,12 @@ from backend.app import app
 class TestBackendAPI(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
+        # Offline Edge-TTS: outbound network is blocked in unit tests.
+        import backend.app as app_module
+        if app_module.edge_tts is not None:
+            edge_patch = patch("backend.app.edge_tts", test_support.FakeEdgeTTS)
+            edge_patch.start()
+            self.addCleanup(edge_patch.stop)
 
     def test_health(self):
         response = self.client.get("/api/health")
@@ -47,13 +54,43 @@ class TestBackendAPI(unittest.TestCase):
         self.assertEqual(len(res4.json()["suggestions"]), 4)
 
     def test_tts(self):
-        response = self.client.post("/api/tts", json={
-            "text": "Hello, this is a test.",
-            "voice": "en-US-GuyNeural"
-        })
+        import backend.app as app_module
+        if app_module.edge_tts is None:
+            fake_wav = b"RIFF" + b"\x00" * 2048
+            with patch("backend.app.qwen_voice.synthesize", return_value=fake_wav):
+                response = self.client.post("/api/tts", json={
+                    "text": "Hello, this is a test.",
+                    "voice": "en-US-GuyNeural"
+                })
+        else:
+            response = self.client.post("/api/tts", json={
+                "text": "Hello, this is a test.",
+                "voice": "en-US-GuyNeural"
+            })
         self.assertEqual(response.status_code, 200)
         self.assertIn(response.headers.get("content-type"), ["audio/mpeg", "audio/wav"])
         self.assertTrue(len(response.content) > 1000)
+
+    def test_tts_defaults_to_fast_neural_when_no_clone_ready(self):
+        import backend.app as app_module
+        headers = {"X-Vocalis-Client": "brand-new-uncloned-device"}
+        voices_res = self.client.get("/api/voices", headers=headers)
+        self.assertEqual(voices_res.status_code, 200)
+        voices = voices_res.json()
+        qwen_entry = next((v for v in voices if v["id"] == "qwen-clone"), None)
+        self.assertIsNotNone(qwen_entry)
+        self.assertFalse(qwen_entry.get("ready"))
+
+        if app_module.edge_tts is not None:
+            with patch("backend.app.qwen_voice.synthesize") as synth_mock:
+                res = self.client.post("/api/tts", headers=headers, json={
+                    "text": "Hola, esta es una prueba rápida.",
+                    "voice": "qwen-clone",
+                })
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(res.headers.get("content-type"), "audio/mpeg")
+                self.assertTrue(len(res.content) > 1000)
+                synth_mock.assert_not_called()
 
     def test_voice_sample_duration_and_shared_profile(self):
         def sample(seconds):

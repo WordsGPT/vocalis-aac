@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for check_tailscale.py collision detection and status checking."""
 
+from backend import test_support  # noqa: F401  (must be first: isolates paths, blocks network)
 import unittest
 import sys
 from pathlib import Path

@@ -10,9 +10,13 @@ import json
 import re
 import uuid
 import logging
+import tempfile
+import threading
 from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
+
+_agent_lock = threading.RLock()
 
 logger = logging.getLogger("echo_flow_agent")
 logger.setLevel(logging.INFO)
@@ -43,6 +47,11 @@ DEFAULT_STATE = {
 
 
 def _get_agent_state_file() -> Path:
+    override = os.environ.get("VOCALIS_AGENT_STATE_FILE", "").strip()
+    if override:
+        path = Path(override).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
     if os.environ.get("VERCEL") == "1":
         return Path("/tmp/vocalis_agent_state.json")
     try:
@@ -53,33 +62,38 @@ def _get_agent_state_file() -> Path:
 
 
 def load_agent_state() -> Dict[str, Any]:
-    state_file = _get_agent_state_file()
-    if not state_file.exists():
-        save_agent_state(DEFAULT_STATE)
-        return json.loads(json.dumps(DEFAULT_STATE))
-    try:
-        with open(state_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            # Ensure essential keys exist
-            if "light" not in data:
-                data["light"] = DEFAULT_STATE["light"]
-            if "calendar_events" not in data:
-                data["calendar_events"] = DEFAULT_STATE["calendar_events"]
-            if "action_log" not in data:
-                data["action_log"] = []
-            return data
-    except Exception as e:
-        logger.warning(f"Error loading agent state, resetting to default: {e}")
-        return json.loads(json.dumps(DEFAULT_STATE))
+    with _agent_lock:
+        state_file = _get_agent_state_file()
+        if not state_file.exists():
+            save_agent_state(DEFAULT_STATE)
+            return json.loads(json.dumps(DEFAULT_STATE))
+        try:
+            with open(state_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                # Ensure essential keys exist
+                if "light" not in data:
+                    data["light"] = DEFAULT_STATE["light"]
+                if "calendar_events" not in data:
+                    data["calendar_events"] = DEFAULT_STATE["calendar_events"]
+                if "action_log" not in data:
+                    data["action_log"] = []
+                return data
+        except Exception as e:
+            logger.warning(f"Error loading agent state, resetting to default: {e}")
+            return json.loads(json.dumps(DEFAULT_STATE))
 
 
 def save_agent_state(state: Dict[str, Any]) -> None:
-    state_file = _get_agent_state_file()
-    try:
-        with open(state_file, "w", encoding="utf-8") as f:
-            json.dump(state, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.error(f"Error saving agent state: {e}")
+    with _agent_lock:
+        state_file = _get_agent_state_file()
+        try:
+            state_file.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=state_file.parent, delete=False) as tmp:
+                json.dump(state, tmp, ensure_ascii=False, indent=2)
+                tmp_path = tmp.name
+            os.replace(tmp_path, state_file)
+        except Exception as e:
+            logger.error(f"Error saving agent state: {e}")
 
 
 def log_agent_action(tool_name: str, parameters: Dict[str, Any], result: Dict[str, Any]) -> Dict[str, Any]:
@@ -390,12 +404,13 @@ def detect_and_execute_tools(
 
         # Extract date
         target_date = (date.today() + timedelta(days=1)).isoformat()
-        if "hoy" in t or "today" in t:
+        # Check the longer phrases first: "pasado mañana" also contains "mañana".
+        if "pasado mañana" in t or "day after tomorrow" in t:
+            target_date = (date.today() + timedelta(days=2)).isoformat()
+        elif re.search(r"\bhoy\b", t) or "today" in t:
             target_date = date.today().isoformat()
         elif "mañana" in t or "tomorrow" in t:
             target_date = (date.today() + timedelta(days=1)).isoformat()
-        elif "pasado mañana" in t:
-            target_date = (date.today() + timedelta(days=2)).isoformat()
 
         # Extract time
         target_time = "10:00"
@@ -406,7 +421,10 @@ def detect_and_execute_tools(
             ampm = (time_match.group(3) or "").lower()
             if ampm == "pm" and hour < 12:
                 hour += 12
-            target_time = f"{hour:02d}:{minute}"
+            elif ampm == "am" and hour == 12:
+                hour = 0  # 12am is midnight
+            if 0 <= hour <= 23 and 0 <= int(minute) <= 59:
+                target_time = f"{hour:02d}:{minute}"
 
         res = execute_add_calendar_event(title=title, date_str=target_date, time_str=target_time)
         executed_tools.append({

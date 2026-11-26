@@ -9,11 +9,14 @@ import os
 import tempfile
 import threading
 import wave
+from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+MAX_CACHED_PROMPTS = 64
 
 
 MODEL_ALIASES = {
@@ -25,13 +28,33 @@ MODEL_ALIASES = {
 _configured_model = os.environ.get("QWEN_TTS_MODEL", "fast").strip()
 MODEL_ID = MODEL_ALIASES.get(_configured_model.lower(), _configured_model)
 ATTENTION_MODE = os.environ.get("QWEN_TTS_ATTENTION", "auto").strip().lower()
-MAX_NEW_TOKENS = int(os.environ.get("QWEN_TTS_MAX_NEW_TOKENS", "256"))
+# Upper bound on generated codec tokens per request (12 Hz codec: ~12 tokens per
+# second of audio). The per-request cap scales with text length so long
+# phrases are not truncated, while a missed end token stays bounded.
+MAX_NEW_TOKENS = int(os.environ.get("QWEN_TTS_MAX_NEW_TOKENS", "1536"))
+
+
+def max_new_tokens_for_text(text: str, upper: int = MAX_NEW_TOKENS) -> int:
+    """~3 tokens per character (generous for normal speech), min 96."""
+    return max(96, min(int(upper), len(text or "") * 3))
 DEFAULT_PROFILE = Path(__file__).resolve().parents[2] / "qwen3-tts-runtime" / "saved_voice.pt"
 PROFILE_PATH = Path(os.environ.get("QWEN_VOICE_PROFILE", str(DEFAULT_PROFILE))).expanduser()
 PROFILE_DIRECTORY = Path(os.environ.get(
     "QWEN_VOICE_PROFILE_DIRECTORY",
     str(DEFAULT_PROFILE.parent / "voice_profiles"),
 )).expanduser()
+# The legacy single-user profile (QWEN_VOICE_PROFILE) belongs to the owner.
+# It is only used as a fallback for the client ids listed here (comma
+# separated); every other device must clone its own voice first.
+LEGACY_PROFILE_CLIENT_IDS = frozenset(
+    cid.strip()
+    for cid in os.environ.get("QWEN_LEGACY_PROFILE_CLIENT_IDS", "").split(",")
+    if cid.strip()
+)
+
+
+def legacy_profile_allowed(client_id: str | None) -> bool:
+    return bool(client_id) and client_id in LEGACY_PROFILE_CLIENT_IDS
 
 
 @dataclass(frozen=True)
@@ -44,12 +67,31 @@ class VoiceStatus:
     error: str | None = None
 
 
+def normalize_qwen_language(language: str | None = "es-ES") -> str:
+    """Map BCP-47 locale tags (default es-ES) to Qwen3-TTS supported language names."""
+    raw = (language or "").strip()
+    lower = raw.lower().replace("_", "-")
+    if not lower or lower in {"spanish", "español", "espanol"} or lower.startswith("es"):
+        return "Spanish"
+    if lower == "english" or lower.startswith("en"):
+        return "English"
+    if lower == "french" or lower.startswith("fr"):
+        return "French"
+    if lower == "german" or lower.startswith("de"):
+        return "German"
+    if lower == "italian" or lower.startswith("it"):
+        return "Italian"
+    if lower == "portuguese" or lower.startswith("pt"):
+        return "Portuguese"
+    return raw
+
+
 class QwenVoiceClone:
     """Loads the large model only when the cloned voice is first requested."""
 
     def __init__(self) -> None:
         self._model: Any = None
-        self._prompts: dict[str, Any] = {}
+        self._prompts: OrderedDict[str, tuple[str, int, Any]] = OrderedDict()
         self._error: str | None = None
         self._attention: str | None = None
         self._lock = threading.Lock()
@@ -60,17 +102,38 @@ class QwenVoiceClone:
             raise ValueError("A valid client ID is required")
         return hashlib.sha256(client_id.encode("utf-8")).hexdigest()
 
+    @staticmethod
+    def is_valid_client_id(client_id: str | None) -> bool:
+        return bool(client_id) and len(client_id) <= 200
+
     def profile_path(self, client_id: str) -> Path:
         return PROFILE_DIRECTORY / f"{self._profile_key(client_id)}.pt"
 
+    def has_client_profile(self, client_id: str | None = None) -> bool:
+        if not client_id:
+            return False
+        try:
+            if self.profile_path(client_id).is_file():
+                return True
+        except ValueError:
+            return False
+        return legacy_profile_allowed(client_id) and PROFILE_PATH.is_file()
+
+    def resolve_profile_path(self, client_id: str) -> Path:
+        """Profile for this client; the owner's legacy profile only for allow-listed ids."""
+        path = self.profile_path(client_id)
+        if path.is_file():
+            return path
+        if legacy_profile_allowed(client_id) and PROFILE_PATH.is_file():
+            return PROFILE_PATH
+        raise FileNotFoundError("No voice has been cloned on this device yet")
+
     def status(self, client_id: str | None = None) -> VoiceStatus:
         profile_path = self.profile_path(client_id) if client_id else PROFILE_PATH
-        if not profile_path.is_file() and PROFILE_PATH.is_file():
-            profile_path = PROFILE_PATH
         key = self._profile_key(client_id) if client_id else "legacy"
         return VoiceStatus(
             available=profile_path.is_file(),
-            loaded=self._model is not None and (key in self._prompts or "legacy" in self._prompts),
+            loaded=self._model is not None and (key in self._prompts or (not client_id and "legacy" in self._prompts)),
             profile=str(profile_path),
             model=MODEL_ID,
             attention=self._attention,
@@ -151,15 +214,19 @@ class QwenVoiceClone:
             attn_implementation=self._attention,
         )
 
-    def _load(self, client_id: str) -> None:
+    def _load(self, client_id: str) -> Any:
         key = self._profile_key(client_id)
-        if self._model is not None and key in self._prompts:
-            return
-        profile_path = self.profile_path(client_id)
-        if not profile_path.is_file():
-            profile_path = PROFILE_PATH
-        if not profile_path.is_file():
-            raise RuntimeError("No voice has been cloned on this device yet")
+        try:
+            profile_path = self.resolve_profile_path(client_id)
+        except FileNotFoundError as exc:
+            raise RuntimeError(str(exc)) from exc
+
+        resolved_str = str(profile_path)
+        mtime_ns = profile_path.stat().st_mtime_ns
+        cached = self._prompts.get(key)
+        if self._model is not None and cached and cached[0] == resolved_str and cached[1] == mtime_ns:
+            self._prompts.move_to_end(key)
+            return cached[2]
 
         import torch
         from qwen_tts import VoiceClonePromptItem
@@ -173,7 +240,11 @@ class QwenVoiceClone:
         ]
         if not items:
             raise RuntimeError("The saved voice profile contains no prompt data")
-        self._prompts[key] = items
+        self._prompts[key] = (resolved_str, mtime_ns, items)
+        self._prompts.move_to_end(key)
+        while len(self._prompts) > MAX_CACHED_PROMPTS:
+            self._prompts.popitem(last=False)
+        return items
 
     def clone_from_audio(self, audio_path: str, client_id: str) -> None:
         """Create and persist a transcript-free speaker-embedding profile."""
@@ -207,7 +278,11 @@ class QwenVoiceClone:
                 finally:
                     temporary_path.unlink(missing_ok=True)
 
-                self._prompts[key] = prompt
+                mtime_ns = profile_path.stat().st_mtime_ns
+                self._prompts[key] = (str(profile_path), mtime_ns, prompt)
+                self._prompts.move_to_end(key)
+                while len(self._prompts) > MAX_CACHED_PROMPTS:
+                    self._prompts.popitem(last=False)
                 self._error = None
             except Exception as exc:
                 self._error = f"{type(exc).__name__}: {exc}"
@@ -237,17 +312,17 @@ class QwenVoiceClone:
         return output.getvalue()
 
     def synthesize(self, text: str, language: str, client_id: str) -> bytes:
+        qwen_lang = normalize_qwen_language(language)
         with self._lock:
             try:
-                key = self._profile_key(client_id)
-                self._load(client_id)
+                prompt_items = self._load(client_id)
                 wavs, sample_rate = self._model.generate_voice_clone(
                     text=text,
-                    language=language,
-                    voice_clone_prompt=self._prompts[key],
+                    language=qwen_lang,
+                    voice_clone_prompt=prompt_items,
                     # Protect interactive use from a rare missed end token. The
                     # text-relative cap remains generous for normal speech.
-                    max_new_tokens=min(MAX_NEW_TOKENS, max(64, len(text) * 2)),
+                    max_new_tokens=max_new_tokens_for_text(text),
                 )
                 self._error = None
                 return self._wav_bytes(wavs[0], sample_rate)

@@ -1,0 +1,61 @@
+services:
+  vocalis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vocalis-aac:latest
+    container_name: vocalis-gpu
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      # Authentication settings
+      # - AUTH_PASSWORD empty: every feature is open without sign-in (local use).
+      # - AUTH_PASSWORD set: a signed-in session is required for every endpoint that
+      #   can spend money or GPU time (suggestions, planning, TTS incl. Gemini voices,
+      #   streaming TTS, transcription, voice cloning), for metering and audit logs.
+      # - AUTH_SECRET signs session cookies; if empty a random per-process secret is
+      #   generated (sessions are then lost on restart). Set a long random value.
+      - AUTH_USERNAME=${AUTH_USERNAME:-admin}
+      - AUTH_PASSWORD=${AUTH_PASSWORD:-}
+      - AUTH_SECRET=${AUTH_SECRET:-}
+      # Cookie "Secure" flag: auto (follows request scheme / X-Forwarded-Proto), or 1/0.
+      - VOCALIS_COOKIE_SECURE=${VOCALIS_COOKIE_SECURE:-}
+      # Extra CORS origins (comma separated). Not needed for the bundled frontend.
+      - VOCALIS_CORS_ORIGINS=${VOCALIS_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173,http://localhost:8000,http://127.0.0.1:8000}
+      
+      # Google Cloud Gemini API key (for cloud TTS, STT, and Flash suggestions)
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      
+      # Primary STT engine: 'parakeet' (fast local GPU) or 'gemini' (cloud)
+      - STT_ENGINE=${STT_ENGINE:-parakeet}
+      
+      # Optional Groq key for fallback
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      
+      # Hardware & Storage
+      - CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
+      - VOCALIS_AUDIT_LOG_DIR=/app/data/audit_logs
+      - VOCALIS_METERING_FILE=/app/data/metering.json
+      - VOCALIS_AGENT_STATE_FILE=/app/data/agent_state.json
+      # Cloned voice profiles live on the persistent /app/data volume
+      - QWEN_VOICE_PROFILE_DIRECTORY=/app/data/voices
+      - QWEN_VOICE_PROFILE=/app/data/voices/saved_voice.pt
+      # Optional: device ids (X-Vocalis-Client) allowed to use the legacy saved_voice.pt
+      - QWEN_LEGACY_PROFILE_CLIENT_IDS=${QWEN_LEGACY_PROFILE_CLIENT_IDS:-}
+    volumes:
+      # Persistent storage for logs, saved voice profiles, and API metering
+      - ./data:/app/data
+      # Cache downloaded HuggingFace models on host so container rebuilds don't re-download them
+      - ${HF_CACHE_DIR:-hf-cache}:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  hf-cache:
+    name: vocalis-hf-cache
