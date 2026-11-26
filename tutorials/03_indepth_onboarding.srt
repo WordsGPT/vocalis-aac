@@ -1,0 +1,63 @@
+1
+00:00:00,500 --> 00:00:12,301
+Te damos la bienvenida a la guía completa de Vocalis: un recorrido paso a paso en seis capítulos para dominar tu espacio de trabajo, la personalización de tu voz, la conversación en directo y los planificadores de guiones.
+
+2
+00:00:13,813 --> 00:00:27,873
+Capítulo uno: tu espacio de trabajo. Vocalis ofrece una interfaz de alto contraste pensada para ordenador, tableta y móvil. En la barra superior ves siempre tu voz activa junto a Contexto y Ajustes y voz.
+
+3
+00:00:28,700 --> 00:00:45,148
+A la izquierda tienes cinco pestañas claras: Tablero, Conversación, Plan Visual, Guion Guiado e Historial. Justo debajo, el bloque A un toque mantiene frases esenciales como Necesito ayuda, Sí, No y Un momento a una sola pulsación.
+
+4
+00:00:46,480 --> 00:01:05,211
+Capítulo dos: contexto personal y voz. Al pulsar Contexto se abre la ventana Sobre mí, con etiquetas rápidas para indicar cómo te llamas, dónde vives, tus aficiones o datos médicos importantes. Esta información se guarda en tu navegador para que las sugerencias se adapten a tu vida diaria.
+
+5
+00:01:06,033 --> 00:01:21,612
+En Ajustes y voz, elige tu concordancia gramatical en Cómo hablo de mí y selecciona entre tres motores: voz neuronal en servidor, síntesis local privada en tu navegador o voz del dispositivo, ajustando velocidad y tamaño.
+
+6
+00:01:22,102 --> 00:01:26,246
+[Vocalis] Hola, me llamo Álvaro y hablo a mi propio ritmo.
+
+7
+00:01:27,580 --> 00:01:45,230
+Capítulo tres: dominio del Tablero. La vista inicial reúne palabras clave como Yo, Quiero, Necesito y Ayuda con conectores rápidos. Pulsa Categorías para explorar dieciséis carpetas ARASAAC por colores o filtra cualquier palabra al instante con Buscar.
+
+8
+00:01:46,033 --> 00:02:05,399
+Al tocar cada casilla, la barra Mi mensaje enlaza las palabras con naturalidad. Puedes quitar el último símbolo con Borrar, vaciar con Limpiar, escribir con el teclado o pulsar el corazón para guardar tus oraciones frecuentes en Mis frases y reutilizarlas cuando las necesites.
+
+9
+00:02:05,889 --> 00:02:08,510
+[Vocalis] Necesito ir al médico esta mañana, por favor.
+
+10
+00:02:09,847 --> 00:02:29,520
+Capítulo cuatro: conversación en directo. En la pestaña Conversación, la escucha continua detecta cuándo habla tu interlocutor y registra cada turno en el panel lateral derecho, permitiendo también escribir manualmente. Además, las etiquetas de Retomar un tema te permiten volver a un asunto anterior aunque la charla haya avanzado.
+
+11
+00:02:30,333 --> 00:02:51,882
+Responde al vuelo con Sí, No o ¿Puedes repetir?, o elige cualquiera de las seis tarjetas contextuales con tipografía ampliada y centrada para leer sin esfuerzo. Cada diálogo queda recogido en la pestaña Historial, donde puedes volver a escuchar tus intervenciones, archivar la sesión o retomar conversaciones guardadas.
+
+12
+00:02:52,372 --> 00:02:54,545
+[Vocalis] ¿Qué tienes tú en mente o qué te apetece más?
+
+13
+00:02:55,880 --> 00:03:17,307
+Capítulo cinco: anticipar situaciones clave. Antes de acudir al médico, a clase o a una gestión, abre Plan Visual. Selecciona con quién vas a hablar, pulsa conceptos visuales como Dolor, Cabeza o Medicina, revisa las frases propuestas y añádelas en orden a Mi Guion de Frases.
+
+14
+00:03:18,133 --> 00:03:37,697
+Para preparar diálogos completos, Guion Guiado organiza la conversación en cuatro etapas: saludo, mensaje principal, respuesta a preguntas y despedida. Al pulsar Iniciar Modo En Directo, la pantalla oculta los menús de edición y destaca un botón grande de lectura para avanzar con total serenidad.
+
+15
+00:03:38,187 --> 00:03:43,728
+[Vocalis] Buenos días, doctor. He preparado este guion para explicarle mis síntomas con calma.
+
+16
+00:03:45,080 --> 00:04:08,724
+Capítulo seis: tutorial interactivo, privacidad y métricas. En Ajustes y voz, pulsa Abrir tutorial cuando quieras recorrer sus cinco capítulos con flechas exteriores que nunca tapan controles. Más abajo, el registro de auditoría permanece opcional por defecto para cuidar tu privacidad, junto al panel de métricas en tiempo real. Vocalis: tu voz, a tu manera.

@@ -29,3 +29,6 @@ Thumbs.db
 server.pid
 .tailscale/
 data/
+
+# Tutorial videos are too large for GitHub (03 is >100 MB); keep them on the server
+tutorials/*.mp4

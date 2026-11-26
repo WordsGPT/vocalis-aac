@@ -1,0 +1,31 @@
+1
+00:00:00,450 --> 00:00:10,379
+Te damos la bienvenida a Vocalis. En menos de minuto y medio vamos a configurar tu voz y recorrer los cuatro pasos esenciales para comunicarte con total soltura.
+
+2
+00:00:11,680 --> 00:00:25,918
+Paso uno: abre Ajustes y voz arriba a la derecha. Elige tu género gramatical, selecciona entre voz neuronal del servidor, síntesis local en el navegador o voz del dispositivo, y pulsa Probar voz.
+
+3
+00:00:26,408 --> 00:00:29,442
+[Vocalis] Hola, esta es mi voz personalizada en Vocalis.
+
+4
+00:00:30,630 --> 00:00:45,576
+Paso dos: entra en la pestaña Tablero. Toca pictogramas ARASAAC o explora Categorías y Buscar para formar tu mensaje arriba y pulsa Hablar; o utiliza en cualquier momento las frases rápidas de la barra lateral A un toque.
+
+5
+00:00:46,066 --> 00:00:49,669
+[Vocalis] Un momento, por favor. Quiero tomar algo fresco en la terraza.
+
+6
+00:00:50,863 --> 00:01:03,051
+Paso tres: entra en Conversación para charlar en vivo. Vocalis escucha a la otra persona y muestra seis respuestas contextuales de lectura fácil, junto a Sí, No y repetir.
+
+7
+00:01:03,541 --> 00:01:06,635
+[Vocalis] Me encuentro bastante bien, sí me apetece salir un rato.
+
+8
+00:01:07,830 --> 00:01:22,696
+Paso cuatro: cuando quieras repasar cualquier pantalla en ordenador, tableta o móvil, abre Ajustes y voz y pulsa Abrir tutorial para recorrer sus capítulos con flechas exteriores que nunca tapan botones. Tu voz, a tu manera.

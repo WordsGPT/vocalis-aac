@@ -1,0 +1,31 @@
+1
+00:00:00,450 --> 00:00:09,728
+Descubre Vocalis: comunicación aumentativa sencilla, eficaz y personalizada, diseñada en torno a tu propia voz y a tu ritmo.
+
+2
+00:00:10,783 --> 00:00:20,425
+En la pestaña Tablero, pulsa pictogramas ARASAAC organizados por colores y conectores frecuentes para construir frases naturales en cuestión de segundos.
+
+3
+00:00:20,915 --> 00:00:23,259
+[Vocalis] Quiero ir al parque contigo esta tarde.
+
+4
+00:00:24,283 --> 00:00:32,805
+En Conversación, la escucha en directo transcribe a tu interlocutor y genera seis respuestas con letra amplia y clara, junto a Sí y No.
+
+5
+00:00:33,295 --> 00:00:36,781
+[Vocalis] Podríamos dar un paseo corto por el parque si hace buen tiempo.
+
+6
+00:00:37,783 --> 00:00:46,831
+Prepara consultas médicas o gestiones con Plan Visual y Guion Guiado en cuatro etapas, y habla sin distracciones en Modo En Directo.
+
+7
+00:00:47,321 --> 00:00:51,762
+[Vocalis] Hola, vengo porque tengo dolor de cabeza desde ayer y necesito revisión.
+
+8
+00:00:52,783 --> 00:01:04,233
+Con voz neuronal, síntesis local privada y un tutorial en cinco capítulos para ordenador, tableta o móvil, Vocalis hace que tu voz sea siempre tuya.
