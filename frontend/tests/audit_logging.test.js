@@ -20,12 +20,13 @@ test('App.jsx configures auditLogging as opt-in (disabled by default)', () => {
 test('SettingsModal.jsx provides opt-in audit toggle and audit management controls', () => {
   const settingsModalPath = path.resolve('src/components/SettingsModal.jsx');
   const content = fs.readFileSync(settingsModalPath, 'utf8');
+  const uiMsgContent = fs.readFileSync(path.resolve('src/i18n/uiMessages.js'), 'utf8');
 
   // Must include audit section and toggle
   assert.ok(content.includes('id="audit-logging-toggle"'), 'Must have #audit-logging-toggle checkbox');
   assert.ok(content.includes('onUpdateSettings({ auditLogging: e.target.checked })'), 'Toggle must update settings');
-  assert.ok(content.includes('Auditoría y registro en servidor'), 'Must have clear section heading');
-  assert.ok(content.includes('opt-in'), 'Must clearly explain opt-in privacy guarantee');
+  assert.ok(uiMsgContent.includes('Auditoría y registro en servidor'), 'Must have clear section heading');
+  assert.ok(uiMsgContent.includes('opt-in'), 'Must clearly explain opt-in privacy guarantee');
 
   // Must include download transcript and clear buttons
   assert.ok(content.includes('id="audit-download-btn"'), 'Must have download audit transcript button');

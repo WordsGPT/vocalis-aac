@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, MicOff, Sparkles, Trash2, Volume2, RefreshCw, AudioWaveform } from 'lucide-react';
+import { Mic, MicOff, Sparkles, Trash2, RefreshCw, AudioWaveform } from 'lucide-react';
 
 const QUICK_TEST_PROMPTS = [
   "Hey! Do you want to grab some lunch together?",
@@ -117,8 +117,16 @@ export function ListeningBar({
             <p className="text-base sm:text-lg text-slate-100 font-medium leading-relaxed m-0">
               {transcript}
               {interimTranscript && (
-                <span className="text-blue-300 italic opacity-85 ml-1">
-                  {interimTranscript}
+                <span className="text-blue-300 opacity-95 ml-1">
+                  {interimTranscript.split(/\s+/).filter(Boolean).map((word, i, arr) => (
+                    <span
+                      key={`${i}-${word}`}
+                      className={'aac-stream-word' + (i >= arr.length - 1 ? ' is-fresh' : '')}
+                    >
+                      {i > 0 ? ` ${word}` : word}
+                    </span>
+                  ))}
+                  <span className="aac-stream-caret" aria-hidden="true" />
                 </span>
               )}
             </p>

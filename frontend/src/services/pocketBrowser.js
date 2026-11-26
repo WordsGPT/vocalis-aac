@@ -4,28 +4,66 @@ let worker;
 let ready;
 let encodedReference;
 let queue = Promise.resolve();
+// Rejecters for every promise currently waiting on the worker, so a crashed
+// worker never leaves a TTS call (and therefore the suspended mic) hanging.
+const pendingRejects = new Set();
+
+// Errors carry a stable `code` so the UI can translate them; messages are for logs only.
+export function pocketError(code, detail = '') {
+  const error = new Error(detail ? `Pocket TTS ${code}: ${detail}` : `Pocket TTS ${code}`);
+  error.code = code;
+  return error;
+}
+
+function resetWorker(reason) {
+  const failed = worker;
+  worker = null;
+  ready = null;
+  encodedReference = null;
+  queue = Promise.resolve();
+  try { failed?.terminate(); } catch { /* already gone */ }
+  const rejecters = [...pendingRejects];
+  pendingRejects.clear();
+  rejecters.forEach(reject => reject(reason));
+}
+
+function attachCrashHandlers(target) {
+  const onCrash = event => {
+    if (worker !== target) return;
+    console.warn('Pocket TTS worker failed:', event?.message || event?.type || event);
+    resetWorker(pocketError('pocket_unavailable', event?.message || event?.type || ''));
+  };
+  target.addEventListener('error', onCrash);
+  target.addEventListener('messageerror', onCrash);
+}
 
 function listen(type) {
   return new Promise((resolve, reject) => {
+    const target = worker;
+    const fail = error => { cleanup(); reject(error); };
     const onMessage = event => {
-      if (event.data.type === type) { cleanup(); resolve(event.data); }
-      else if (event.data.type === 'error') { cleanup(); reject(new Error(event.data.error)); }
+      if (event.data?.type === type) { cleanup(); resolve(event.data); }
+      else if (event.data?.type === 'error') fail(pocketError('pocket_failed', event.data.error));
     };
-    const onError = event => { cleanup(); reject(new Error(event.message || 'Pocket TTS no está disponible.')); };
-    const cleanup = () => { worker.removeEventListener('message', onMessage); worker.removeEventListener('error', onError); };
-    worker.addEventListener('message', onMessage);
-    worker.addEventListener('error', onError);
+    const cleanup = () => {
+      pendingRejects.delete(fail);
+      target?.removeEventListener('message', onMessage);
+    };
+    if (!target) { reject(pocketError('pocket_unavailable')); return; }
+    pendingRejects.add(fail);
+    target.addEventListener('message', onMessage);
   });
 }
 
 async function ensureReady() {
   if (ready) return ready;
-  if (!globalThis.Worker || !globalThis.WebAssembly) throw new Error('Este navegador no admite Pocket TTS.');
-  worker = new Worker('/pocket/inference-worker.js', { type: 'module' });
+  if (!globalThis.Worker || !globalThis.WebAssembly) throw pocketError('pocket_unsupported');
+  worker = new Worker('./pocket/inference-worker.js', { type: 'module' });
+  attachCrashHandlers(worker);
   ready = listen('loaded');
   worker.postMessage({ type: 'load' });
   try { await ready; }
-  catch (error) { worker.terminate(); worker = null; ready = null; throw error; }
+  catch (error) { resetWorker(error); throw error; }
 }
 
 async function encodeReference(reference) {
@@ -67,24 +105,32 @@ async function runGeneration(text, reference, signal) {
   await encodeReference(reference);
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const chunks = [];
+  const target = worker;
+  if (!target) throw pocketError('pocket_unavailable');
   return new Promise((resolve, reject) => {
     let error;
+    const fail = problem => { cleanup(); reject(problem); };
     const onMessage = event => {
-      if (event.data.type === 'audio_chunk') chunks.push(event.data.data);
-      else if (event.data.type === 'error') error = new Error(event.data.error);
-      else if (event.data.type === 'stream_ended') {
+      if (event.data?.type === 'audio_chunk') chunks.push(event.data.data);
+      else if (event.data?.type === 'error') error = pocketError('pocket_failed', event.data.error);
+      else if (event.data?.type === 'stream_ended') {
         cleanup();
         if (signal?.aborted) reject(new DOMException('Aborted', 'AbortError'));
         else if (error) reject(error);
-        else if (!chunks.length) reject(new Error('Pocket TTS no devolvió audio.'));
+        else if (!chunks.length) reject(pocketError('pocket_no_audio'));
         else resolve(wav(chunks));
       }
     };
-    const onAbort = () => { worker.postMessage({ type: 'stop' }); };
-    const cleanup = () => { worker.removeEventListener('message', onMessage); signal?.removeEventListener('abort', onAbort); };
-    worker.addEventListener('message', onMessage);
+    const onAbort = () => { try { target.postMessage({ type: 'stop' }); } catch { /* worker gone */ } };
+    const cleanup = () => {
+      pendingRejects.delete(fail);
+      target.removeEventListener('message', onMessage);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    pendingRejects.add(fail);
+    target.addEventListener('message', onMessage);
     signal?.addEventListener('abort', onAbort, { once: true });
-    worker.postMessage({ type: 'generate', data: { text, voice: 'custom' } });
+    target.postMessage({ type: 'generate', data: { text, voice: 'custom' } });
   });
 }
 

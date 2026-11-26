@@ -1,16 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X, User, Trash2 } from 'lucide-react';
+import { useI18n } from '../i18n';
 
-export function ContextModal({
-  isOpen,
-  onClose,
-  contextValue = '',
-  onSaveContext
-}) {
+function ContextModalDialog({ onClose, contextValue = '', onSaveContext }) {
+  const { t } = useI18n();
   const dialogRef = useRef(null);
   const textareaRef = useRef(null);
   const [text, setText] = useState(contextValue || '');
-
   const textRef = useRef(text);
   const previousFocusRef = useRef(null);
 
@@ -18,24 +14,29 @@ export function ContextModal({
     textRef.current = text;
   }, [text]);
 
-  useEffect(() => {
-    if (isOpen) {
-      setText(contextValue || '');
-      // Focus textarea shortly after modal mounts
-      const timer = setTimeout(() => {
-        if (textareaRef.current) {
-          textareaRef.current.focus();
-          textareaRef.current.selectionStart = textareaRef.current.value.length;
-          textareaRef.current.selectionEnd = textareaRef.current.value.length;
-        }
-      }, 50);
-      return () => clearTimeout(timer);
+  // Ask before throwing away unsaved edits (Escape, backdrop, close and cancel).
+  const requestClose = useCallback(() => {
+    const dirty = textRef.current.trim() !== (contextValue || '').trim();
+    if (dirty && typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(t('context.discardConfirm'))) {
+      textareaRef.current?.focus();
+      return;
     }
-  }, [isOpen, contextValue]);
+    onClose();
+  }, [contextValue, onClose, t]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+        textareaRef.current.selectionStart = textareaRef.current.value.length;
+        textareaRef.current.selectionEnd = textareaRef.current.value.length;
+      }
+    }, 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Focus trap & escape key
   useEffect(() => {
-    if (!isOpen) return;
     previousFocusRef.current = document.activeElement;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -43,7 +44,7 @@ export function ContextModal({
     const handleKey = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        requestClose();
       }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
@@ -70,9 +71,7 @@ export function ContextModal({
       document.body.style.overflow = overflow;
       previousFocusRef.current?.focus();
     };
-  }, [isOpen, onClose, onSaveContext]);
-
-  if (!isOpen) return null;
+  }, [onClose, onSaveContext, requestClose]);
 
   const handleSave = () => {
     onSaveContext(text.trim());
@@ -98,11 +97,19 @@ export function ContextModal({
     });
   };
 
+  const templates = [
+    { label: t('context.tplNameLabel'), text: t('context.tplNameText') },
+    { label: t('context.tplCityLabel'), text: t('context.tplCityText') },
+    { label: t('context.tplPetLabel'), text: t('context.tplPetText') },
+    { label: t('context.tplLikesLabel'), text: t('context.tplLikesText') },
+    { label: t('context.tplDoctorLabel'), text: t('context.tplDoctorText') },
+  ];
+
   return (
     <div
       className="settings-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 animate-fade-in"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestClose();
       }}
     >
       <div
@@ -111,47 +118,45 @@ export function ContextModal({
         aria-modal="true"
         aria-labelledby="context-modal-title"
         tabIndex={-1}
-        className="settings-dialog rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[94dvh] sm:max-h-[92dvh] h-[94dvh] sm:h-auto flex flex-col overflow-hidden text-left shadow-2xl border border-slate-300"
+        className="settings-dialog rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[94dvh] sm:max-h-[92dvh] h-[94dvh] sm:h-auto flex flex-col overflow-hidden text-left shadow-2xl border border-[#e1e5ee]"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/80">
-          <div className="flex items-center gap-2">
-            <User className="w-5 h-5 text-blue-400" />
-            <h2 id="context-modal-title" className="text-lg font-bold text-white m-0">
-              Sobre mí
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#e1e5ee] bg-white">
+          <div className="flex items-center gap-2.5">
+            <User className="w-5 h-5 text-[#5146bd]" aria-hidden="true" />
+            <h2 id="context-modal-title" className="text-lg font-bold text-[#242b40] m-0">
+              {t('context.title')}
             </h2>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-            title="Cerrar (Esc)"
-            aria-label="Cerrar ventana de contexto"
+            onClick={requestClose}
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-xl text-[#606b80] hover:text-[#242b40] hover:bg-[#f1f0fa] border border-transparent hover:border-[#d6dce7] transition-colors cursor-pointer"
+            title={t('context.closeTitle')}
+            aria-label={t('context.closeAria')}
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Body */}
         <div className="settings-body flex-1 min-h-0 p-5 sm:p-6 overflow-y-auto space-y-4 text-sm">
-          <p className="text-xs text-slate-400 m-0 leading-relaxed">
-            Añade tu nombre, gustos, alergias o situación para ayudar a personalizar las respuestas.
-            Puedes modificar o corregir cualquier dato aquí siempre que lo desees.
+          <p className="text-sm text-[#555f73] m-0 leading-relaxed">
+            {t('context.description')}
           </p>
-
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="user-context-textarea" className="block text-xs font-semibold text-slate-300">
-                Información personal o contexto actual:
+              <label htmlFor="user-context-textarea" className="block text-sm font-semibold text-[#242b40]">
+                {t('context.textareaLabel')}
               </label>
               {text && (
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
+                  className="text-sm min-h-[44px] px-3 py-1 rounded-lg text-[#9c3944] hover:bg-[#fff3f3] flex items-center gap-1 cursor-pointer bg-transparent border border-transparent font-medium"
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> Limpiar
+                  <Trash2 className="w-4 h-4" aria-hidden="true" /> {t('common.clear')}
                 </button>
               )}
             </div>
@@ -162,78 +167,65 @@ export function ContextModal({
               maxLength={2000}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Ej.: Me llamo Clara. Tengo 24 años. Vivo en Valencia. Estudio informática. Tengo un perro que se llama Toby. Me encanta la pizza pero odio los champiñones."
-              className="w-full bg-slate-950 text-white rounded-lg p-3 border border-slate-700 text-xs focus:outline-none focus:border-blue-500 font-medium resize-y placeholder:text-slate-500 leading-relaxed"
+              placeholder={t('context.placeholder')}
+              className="w-full bg-white text-[#242b40] rounded-xl p-3 border border-[#8a94a8] text-base focus:border-[#5146bd] font-medium resize-y placeholder:text-[#5f6980] leading-relaxed"
             />
-            <p className="text-[11px] text-slate-500 mt-1">{text.length}/2000 caracteres · Se guarda en este navegador y se envía al servicio de IA al pedir respuestas.</p>
+            <p className="text-xs text-[#555f73] mt-1.5">{t('context.charCount', { count: text.length })}</p>
           </div>
 
           {/* Quick Starter Templates */}
           <div>
-            <span className="text-[11px] font-semibold text-slate-400 block mb-1.5 uppercase tracking-wide">
-              Ideas rápidas:
+            <span className="text-sm font-bold text-[#555f73] block mb-1.5">
+              {t('context.quickIdeasTitle')}
             </span>
             <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => insertTemplate('Me llamo [nombre].')}
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
-              >
-                + Mi nombre
-              </button>
-              <button
-                type="button"
-                onClick={() => insertTemplate('Vivo en [ciudad].')}
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
-              >
-                + Dónde vivo
-              </button>
-              <button
-                type="button"
-                onClick={() => insertTemplate('Tengo un perro llamado [nombre].')}
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
-              >
-                + Mascota
-              </button>
-              <button
-                type="button"
-                onClick={() => insertTemplate('Me gusta... y no me gusta...')}
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
-              >
-                + Gustos
-              </button>
-              <button
-                type="button"
-                onClick={() => insertTemplate('Estoy en el médico.')}
-                className="text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
-              >
-                + En el médico
-              </button>
+              {templates.map((tpl) => (
+                <button
+                  key={tpl.label}
+                  type="button"
+                  onClick={() => insertTemplate(tpl.text)}
+                  className="text-sm min-h-[44px] px-3 py-1.5 rounded-xl bg-[#fafbfe] hover:bg-[#eeecfa] text-[#454e64] hover:text-[#5146bd] border border-[#8a94a8] hover:border-[#5146bd] font-medium transition-colors cursor-pointer"
+                >
+                  {tpl.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-t border-slate-800 bg-slate-900/90" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 12px))' }}>
-          <span className="text-[11px] text-slate-500">Ctrl+Enter para guardar</span>
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-t border-[#e1e5ee] bg-[#fafbfe]" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 12px))' }}>
+          <span className="text-xs text-[#555f73]">{t('context.shortcutHint')}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer border border-slate-700"
+              onClick={requestClose}
+              className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-[#454e64] hover:text-[#242b40] bg-white hover:bg-[#f1f0fa] transition-colors cursor-pointer border border-[#8a94a8]"
             >
-              Cancelar
+              {t('common.cancel')}
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#5146bd] hover:bg-[#40359e] transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              Guardar contexto
+              {t('context.saveBtn')}
             </button>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+export function ContextModal({ isOpen, onClose, contextValue = '', onSaveContext }) {
+  if (!isOpen) return null;
+  return (
+    <ContextModalDialog
+      key={contextValue}
+      onClose={onClose}
+      contextValue={contextValue}
+      onSaveContext={onSaveContext}
+    />
   );
 }

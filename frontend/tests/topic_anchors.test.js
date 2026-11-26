@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { findTopicPictogram, TOPIC_KEYWORD_MAP } from '../src/components/vocabulary.js';
+import { findTopicPictogram } from '../src/components/vocabulary.js';
 
 test('findTopicPictogram maps keywords to authentic ARASAAC pictograms', () => {
   // Test direct keyword mapping
@@ -38,8 +38,10 @@ test('CommunicationBoard renders topic chips and active topic heading', () => {
   assert.ok(content.includes('aac-header-topics'), 'Must render aac-header-topics');
   assert.ok(content.includes('aac-topic-chip'), 'Must render aac-topic-chip');
 
+  const uiMsg = fs.readFileSync(path.resolve('src/i18n/uiMessages.js'), 'utf8');
+
   // Must have active topic indicator in reply heading
-  assert.ok(content.includes('Volviendo a:'), 'Must show Volviendo a: header when activeTopic is set');
+  assert.ok(uiMsg.includes('Volviendo a:'), 'Must show Volviendo a: header when activeTopic is set');
   assert.ok(content.includes('aac-active-topic-badge'), 'Must render aac-active-topic-badge to clear topic');
 });
 

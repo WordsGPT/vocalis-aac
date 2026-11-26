@@ -1,44 +1,465 @@
-.onboarding-tour { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
-.onboarding-spotlight { position: fixed; border: 3px solid #0e9caa; border-radius: 12px; box-shadow: 0 0 0 9999px rgb(15 23 42 / 55%); pointer-events: none; }
-.onboarding-pointer { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.onboarding-pointer path { stroke: #0e9caa; stroke-width: 3; fill: none; stroke-linecap: round; }
-.onboarding-dialog { position: fixed; pointer-events: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 16px 20px; border: 1px solid #cadde1; border-radius: 16px; box-shadow: 0 8px 32px #0f172a35; background: #fff; color: #263449; text-align: left; }
-.onboarding-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.onboarding-dialog header > span { color: #086879; font-size: 11px; font-weight: 750; letter-spacing: .04em; }
-.onboarding-dialog h2 { font-size: 21px; line-height: 1.25; margin: 0 0 10px; color: #162f42; }
-.onboarding-dialog p { margin: 0 0 12px; line-height: 1.5; font-size: 14px; color: #46596c; }
-.onboarding-dialog .onboarding-hint { color: #086879; font-weight: 650; font-size: 12px; }
-.onboarding-dialog button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #334155; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
-.onboarding-dialog button:hover { background: #edf5fa; }
-.onboarding-dialog button:disabled { opacity: .45; cursor: default; }
-.onboarding-dialog :focus-visible { outline: 3px solid #007f94; outline-offset: 2px; }
-.onboarding-dialog footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
-.onboarding-dialog footer > div { display: flex; gap: 6px; }
-.onboarding-dialog .onboarding-primary { background: #08798a; border-color: #08798a; color: #fff; }
-.onboarding-dialog .onboarding-primary:hover { background: #056272; }
-.onboarding-dialog .onboarding-skip { border-color: transparent; color: #546477; }
-.tour-active .settings-body, .tour-active .aac-tab-content { padding-bottom: 340px; scroll-behavior: auto; }
-.tour-active [data-tour-active] { scroll-margin: 18px; }
-@media (max-height: 500px) { .onboarding-dialog { width: min(320px, calc(100vw - 24px)); padding: 12px 16px; } .onboarding-dialog p { font-size: 13px; } .onboarding-dialog h2 { font-size: 18px; } }
-
-@media (max-width: 360px) {
-  .onboarding-dialog { padding: 12px 14px; }
-  .onboarding-dialog h2 { font-size: 19px; margin-bottom: 8px; }
-  .onboarding-dialog p { font-size: 13px; line-height: 1.4; margin-bottom: 8px; }
+.onboarding-tour {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tour, 100);
+  pointer-events: none;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-@media (max-width: 360px), (max-height: 500px) {
-  .onboarding-dialog header { min-height: 22px; padding-right: 44px; }
-  .onboarding-dialog header button { position: absolute; top: 8px; right: 10px; }
-  .onboarding-dialog h2 { padding-right: 28px; }
+.onboarding-spotlight {
+  position: fixed;
+  box-sizing: border-box;
+  border: 2.5px solid #5146bd;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 4px rgb(81 70 189 / 20%),
+    0 0 0 9999px rgb(20 25 44 / 52%);
+  pointer-events: none;
 }
 
+.onboarding-pointer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.onboarding-pointer-halo {
+  stroke: rgb(255 255 255 / 90%);
+  stroke-width: 5.5;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.onboarding-pointer-line {
+  stroke: #5146bd;
+  stroke-width: 2.5;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.onboarding-pointer-origin {
+  fill: #5146bd;
+  stroke: #ffffff;
+  stroke-width: 1.75;
+}
+
+.onboarding-dialog {
+  position: fixed;
+  box-sizing: border-box;
+  pointer-events: auto;
+  width: min(372px, calc(100vw - 24px));
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border: 1px solid #d9d6f2;
+  border-radius: 16px;
+  box-shadow:
+    0 18px 44px -10px rgb(21 19 46 / 28%),
+    0 4px 14px rgb(81 70 189 / 12%);
+  background: #ffffff;
+  color: #1f263b;
+  text-align: left;
+}
+
+.onboarding-dialog * {
+  box-sizing: border-box;
+}
+
+.onboarding-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  margin-bottom: 8px;
+}
+
+.onboarding-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.onboarding-chapter-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eeecfa;
+  color: #3f359c;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+
+.onboarding-counter {
+  color: #525c75;
+  font-size: 12.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.onboarding-progress {
+  width: 100%;
+  height: 4px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: #e9ebf5;
+  overflow: hidden;
+}
+
+.onboarding-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5146bd 0%, #6d62d9 100%);
+  transition: width 0.22s ease;
+}
+
+.onboarding-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.onboarding-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #d5dbe7;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #2f384d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.onboarding-dialog button:hover:not(:disabled) {
+  background: #f3f2fc;
+  border-color: #b7b0e4;
+}
+
+.onboarding-dialog button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.onboarding-dialog h2:focus,
+.onboarding-dialog h2:focus-visible {
+  outline: none;
+}
+
+.onboarding-dialog button:focus-visible {
+  outline: 3px solid var(--focus, #5146bd);
+  outline-offset: 2px;
+}
+
+.onboarding-dialog .onboarding-close {
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #525c75;
+  flex-shrink: 0;
+}
+
+.onboarding-dialog .onboarding-close:hover {
+  background: #f3f2fc;
+  border-color: transparent;
+  color: #242b40;
+}
+
+.onboarding-dialog .onboarding-section-pill {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border-color: #b9c0d0;
+  background: #f6f7fb;
+  color: #3b4357;
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.onboarding-dialog .onboarding-section-pill.is-past {
+  border-color: #dad6f3;
+  background: #f3f1fc;
+  color: #3f359c;
+}
+
+.onboarding-dialog .onboarding-section-pill.is-active {
+  border-color: #5146bd;
+  background: #5146bd;
+  color: #ffffff;
+}
+
+.onboarding-dialog .onboarding-section-pill.is-active:hover {
+  background: #40359e;
+  border-color: #40359e;
+}
+
+.onboarding-dialog h2 {
+  margin: 0 0 6px;
+  color: #1e2438;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.onboarding-dialog .onboarding-body {
+  margin: 0 0 12px;
+  color: #454e64;
+  font-size: 15px;
+  line-height: 1.48;
+}
+
+.onboarding-dialog .onboarding-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 5px 10px;
+  border: 1px solid #dcd8f4;
+  border-radius: 8px;
+  background: #f5f3fd;
+  color: #3f359c;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.onboarding-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e6e9f2;
+}
+
+.onboarding-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.onboarding-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.onboarding-dialog .onboarding-primary {
+  padding-inline: 14px;
+  background: #5146bd;
+  border-color: #5146bd;
+  color: #ffffff;
+}
+
+.onboarding-dialog .onboarding-primary:hover:not(:disabled) {
+  background: #40359e;
+  border-color: #40359e;
+}
+
+/* "Exit tour" and "Skip section" are real, bordered buttons (not faint links) so people can leave a long tour easily. */
+.onboarding-dialog .onboarding-skip,
+.onboarding-dialog .onboarding-skip-section {
+  padding-inline: 10px;
+  border-color: #b9c0d0;
+  background: #ffffff;
+  color: #2f384d;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.onboarding-dialog .onboarding-skip-section {
+  border-color: #b7b0e4;
+  color: #40359e;
+}
+
+.onboarding-dialog .onboarding-skip:hover,
+.onboarding-dialog .onboarding-skip-section:hover {
+  background: #f3f2fc;
+  border-color: #5146bd;
+}
+
+.tour-active .settings-body {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.tour-active .settings-body,
+.tour-active .aac-tab-content,
+.tour-active .aac-compact-replies .aac-conversation-workspace > .aac-tab-content {
+  padding-bottom: 340px;
+  scroll-behavior: auto;
+}
+
+.tour-active .aac-compact-replies .aac-conversation {
+  height: auto;
+}
+
+.tour-active .aac-compact-replies .aac-replies {
+  flex: 0 0 auto;
+  grid-template-rows: auto;
+}
+
+.tour-active .aac-compact-replies .aac-header-topics,
+.tour-active .aac-compact-replies .aac-quick {
+  display: flex;
+}
+
+.tour-active [data-tour-active] {
+  scroll-margin: 18px;
+}
+
+/* Compact phones & short screens: keep callout concise while preserving 44x44 touch targets */
+@media (max-width: 400px), (max-height: 640px) {
+  .onboarding-dialog {
+    width: min(332px, calc(100vw - 16px));
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+
+  .onboarding-header {
+    min-height: 24px;
+    padding-right: 38px;
+    margin-bottom: 5px;
+  }
+
+  .onboarding-dialog .onboarding-close {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    margin: 0;
+  }
+
+  .onboarding-progress {
+    height: 3px;
+    margin-bottom: 6px;
+  }
+
+  .onboarding-sections {
+    display: none;
+  }
+
+  .onboarding-dialog h2 {
+    font-size: 16px;
+    line-height: 1.22;
+    margin-bottom: 4px;
+    padding-right: 28px;
+  }
+
+  .onboarding-dialog .onboarding-body {
+    font-size: 12.5px;
+    line-height: 1.35;
+    margin-bottom: 6px;
+  }
+
+  .onboarding-dialog .onboarding-hint {
+    padding: 3px 8px;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+
+  .onboarding-footer {
+    padding-top: 6px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  /* Let the exit label wrap inside its button instead of pushing the footer onto two rows. */
+  .onboarding-dialog .onboarding-skip {
+    white-space: normal;
+    line-height: 1.15;
+    max-width: 104px;
+    text-align: left;
+  }
+
+  .onboarding-dialog .onboarding-skip-section {
+    display: none;
+  }
+
+  .onboarding-dialog .onboarding-skip {
+    padding-inline: 8px;
+    font-size: 12.5px;
+  }
+}
+
+/* Short landscape viewports (e.g. 844x390): keep .aac-app 100vw full-bleed; shift only floating SettingsModal */
 @media (max-height: 500px) and (min-width: 640px) {
-  /* A short landscape viewport needs room beside the live workspace. */
-  .tour-active .aac-app { width: calc(100vw - 280px); }
-  .tour-active .settings-backdrop { justify-content: flex-start; padding-left: 12px; }
-  .tour-active .settings-dialog { width: calc(100vw - 380px); max-width: 672px; }
-  .onboarding-dialog[data-settings="false"] { width: 250px; padding: 12px; }
-  .onboarding-dialog[data-settings="false"] footer > .onboarding-skip { display: none; }
-  .onboarding-dialog[data-settings="false"] footer > div { width: 100%; justify-content: space-between; }
+  .tour-active .settings-backdrop {
+    justify-content: flex-start;
+    padding-left: 14px;
+  }
+
+  .tour-active .settings-dialog {
+    width: min(504px, calc(100vw - 332px));
+    max-width: 672px;
+  }
+
+  .tour-active .aac-hearing {
+    padding: 6px 10px;
+  }
+
+  .onboarding-dialog {
+    width: min(304px, calc(100vw - 20px));
+    padding: 8px 12px;
+  }
+
+  .onboarding-dialog h2 {
+    font-size: 15px;
+    margin-bottom: 3px;
+  }
+
+  .onboarding-dialog .onboarding-body {
+    font-size: 12px;
+    line-height: 1.3;
+    margin-bottom: 5px;
+  }
+
+  .onboarding-dialog .onboarding-hint {
+    display: none;
+  }
+
+  .onboarding-footer {
+    padding-top: 5px;
+  }
+}
+
+@media (forced-colors: active) {
+  .onboarding-spotlight { border-color: Highlight; }
+  .onboarding-dialog { border: 2px solid CanvasText; }
+  .onboarding-dialog .onboarding-section-pill.is-active { border: 2px solid Highlight; }
+  .onboarding-pointer-line { stroke: Highlight; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-dialog,
+  .onboarding-progress-fill,
+  .onboarding-dialog button {
+    transition: none !important;
+  }
 }

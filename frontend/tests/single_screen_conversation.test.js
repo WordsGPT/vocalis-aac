@@ -18,12 +18,14 @@ test('CommunicationBoard places Sí, No, and Repeat buttons directly adjacent to
   const jsxPath = path.resolve('src/components/CommunicationBoard.jsx');
   const content = fs.readFileSync(jsxPath, 'utf8');
 
+  const uiMsg = fs.readFileSync(path.resolve('src/i18n/uiMessages.js'), 'utf8');
+
   // Must have dedicated quick Sí, No, and Repeat buttons
   assert.ok(content.includes('id="conversation-quick-yes"'), 'Must have conversation-quick-yes button');
   assert.ok(content.includes('id="conversation-quick-no"'), 'Must have conversation-quick-no button');
-  assert.ok(content.includes("onSpeak(directYes || 'Sí'"), 'Sí button must trigger onSpeak with directYes or Sí fallback');
-  assert.ok(content.includes("onSpeak(directNo || 'No'"), 'No button must trigger onSpeak with directNo or No fallback');
-  assert.ok(content.includes("¿Puedes repetir"), 'Repeat button must trigger onSpeak with repeat prompt');
+  assert.ok(content.includes("onSpeak(resolvedDirectYes"), 'Sí button must trigger onSpeak with resolvedDirectYes');
+  assert.ok(content.includes("onSpeak(resolvedDirectNo"), 'No button must trigger onSpeak with resolvedDirectNo');
+  assert.ok(uiMsg.includes('¿Puedes repetir'), 'Repeat button must trigger onSpeak with repeat prompt');
   assert.ok(content.includes('Picto id={5584}'), 'Sí button must use ARASAAC picto 5584');
   assert.ok(content.includes('Picto id={5526}'), 'No button must use ARASAAC picto 5526');
   assert.ok(content.includes('Picto id={11752}'), 'Repeat button must use ARASAAC picto 11752');

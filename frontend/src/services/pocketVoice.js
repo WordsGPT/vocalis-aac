@@ -20,7 +20,11 @@ async function transact(mode, action) {
       request.onsuccess = () => { value = request.result; };
       transaction.oncomplete = () => resolve(value);
       transaction.onerror = () => reject(transaction.error || request.error);
-      transaction.onabort = () => reject(transaction.error || new Error('No se pudo guardar la voz.'));
+      transaction.onabort = () => {
+        const error = transaction.error || new Error('Pocket voice storage transaction aborted');
+        error.code = error.code || 'pocket_storage_failed';
+        reject(error);
+      };
     });
   } finally { db.close(); }
 }

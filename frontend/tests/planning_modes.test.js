@@ -20,7 +20,8 @@ test('Planning modes: VisualPlanner and GuidedPlanner tabs and features', () => 
   assert.match(visualSrc, /aac-planned-script-panel/);
 
   // 2. GuidedPlanner features (Agent's technique)
-  assert.match(guidedSrc, /GOAL_PRESETS_BY_RECIPIENT/);
+  assert.match(guidedSrc, /GOAL_PRESETS_ES/);
+  assert.match(guidedSrc, /GOAL_PRESETS_EN/);
   assert.match(guidedSrc, /fetchGuidedStoryboard/);
   assert.match(guidedSrc, /aac-storyboard-stages/);
   assert.match(guidedSrc, /aac-stage-option-card/);
@@ -29,8 +30,8 @@ test('Planning modes: VisualPlanner and GuidedPlanner tabs and features', () => 
   assert.match(guidedSrc, /aac-live-emergency-bar/);
 
   // 3. CommunicationBoard includes both tabs in navigation
-  assert.match(boardSrc, /'planner-visual',\s*Layers,\s*'Plan Visual'/);
-  assert.match(boardSrc, /'planner-guided',\s*BookOpen,\s*'Guión Guiado'/);
+  assert.match(boardSrc, /'planner-visual',\s*Layers,\s*t\('board\.tab\.plannerVisual'\)/);
+  assert.match(boardSrc, /'planner-guided',\s*BookOpen,\s*t\('board\.tab\.plannerGuided'\)/);
   assert.match(boardSrc, /<VisualPlanner/);
   assert.match(boardSrc, /<GuidedPlanner/);
   assert.match(boardSrc, /plannedPhrases/);

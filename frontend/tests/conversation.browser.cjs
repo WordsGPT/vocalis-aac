@@ -12,8 +12,8 @@ const speakerLabels = process.env.VOCALIS_TEST_SPEAKER_LABELS !== 'false';
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
-        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' }));
-      localStorage.setItem('vocalis_settings', JSON.stringify({ ttsMode: 'browser', autoTriggerDelay: 300 }));
+        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_language_v1', 'es'); localStorage.setItem('vocalis_welcome_video_v1', JSON.stringify({ status: 'completed' }));
+      localStorage.setItem('vocalis_settings', JSON.stringify({ ttsMode: 'browser', ttsMode_v2: 'browser', autoTriggerDelay: 300, responseGenerationMode_v2: 'auto' }));
       localStorage.removeItem('vocalis_history');
       window.testStreams = [];
       window.testVolume = 0;
@@ -66,6 +66,8 @@ const speakerLabels = process.env.VOCALIS_TEST_SPEAKER_LABELS !== 'false';
       for (let i = 0; i < 100 && requests.length < count; i++) await page.waitForTimeout(50);
       assert.ok(requests.length >= count, `Expected ${count} requests, received ${requests.length}`);
     };
+    // The microphone listens by default; tap Escuchar only if it is off.
+    if (await page.locator('.aac-listen[aria-pressed="false"]').count()) await page.locator('.aac-listen').click();
     await active();
     if (!speakerLabels) {
       await page.getByText('Lo que se diga aparecerá aquí.', { exact: true }).waitFor();
@@ -110,8 +112,17 @@ const speakerLabels = process.env.VOCALIS_TEST_SPEAKER_LABELS !== 'false';
     assert.equal(await page.getByRole('button', { name: 'Detener escucha', exact: true }).count(), 1);
     await page.evaluate(() => window.testUtterance.onend());
     await active();
-    assert.equal(await page.getByRole('button', { name: /Decir respuesta/ }).count(), 0);
-    console.log('PASS playback pauses listening, clears spent replies, then resumes');
+    // Spoken replies stay available (follow-up, repeat, mis-tap recovery); the spoken one is marked.
+    assert.ok(await page.getByRole('button', { name: /Decir respuesta/ }).count() > 0);
+    assert.equal(await page.getByRole('button', { name: /Decir respuesta 1:.*\(Dicho\)$/ }).count(), 1);
+    await page.getByText(/Ya has respondido\./).waitFor({ state: 'attached' });
+    console.log('PASS playback pauses listening, keeps spent replies marked, then resumes');
+
+    await speak();
+    await waitRequests(5);
+    await page.waitForFunction(() => !document.querySelector('.aac-replies.is-spent'), null, { timeout: 8000 });
+    assert.equal(await page.getByRole('button', { name: /\(Dicho\)$/ }).count(), 0);
+    console.log('PASS next partner turn replaces the spent replies immediately');
 
     await page.getByRole('button', { name: 'Detener escucha', exact: true }).click();
     await inactive();
@@ -122,7 +133,7 @@ const speakerLabels = process.env.VOCALIS_TEST_SPEAKER_LABELS !== 'false';
       await page.getByRole('button', { name: 'Historial', exact: true }).click();
       assert.equal(await page.getByText(/Persona [12]|Voz sin identificar/).count(), 0);
       assert.ok(await page.getByText(/Conversación ·/).count() > 0);
-      await page.getByRole('button', { name: 'Ajustes y clonar mi voz' }).click();
+      await page.getByRole('button', { name: 'Ajustes y voz' }).click();
       await page.getByText('Transcribe la conversación y propone respuestas en las pausas. Sigue escuchando hasta que lo detengas.', { exact: true }).waitFor();
       assert.equal(await page.getByText(/Distingue voces|sin distinguir voces|servidor local/).count(), 0);
       console.log('PASS hosted transcript, history and settings contain no speaker-estimation UI');

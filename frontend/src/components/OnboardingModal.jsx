@@ -1,66 +1,289 @@
-import { AGENT_ENABLED } from '../features';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react';
+import { STORAGE_KEY } from '../utils/onboarding';
+import { useI18n } from '../i18n';
 import './onboarding.css';
 
-const STORAGE_KEY = 'vocalis_onboarding_v1';
-const steps = [
-  { id: 'welcome', target: '.aac-tabs', title: 'Este es tu espacio', text: 'Estas pestañas abren Tablero, Conversación e Historial. Vamos a recorrer la pantalla juntos. El micrófono estará pausado y la práctica no se guardará.' },
-  { id: 'settings', target: '[aria-label="Ajustes y clonar mi voz"]', title: 'Tus ajustes están aquí', text: 'Este botón abre tus preferencias y tu voz. Desde aquí también puedes volver a iniciar el tutorial.' },
-  { id: 'voice-type', settings: true, target: '[data-tour="voice-type"]', title: 'Elige cómo quieres sonar', text: 'Selecciona una voz del servidor, del dispositivo o Pocket TTS. La voz personal se configura más abajo en este mismo panel.', interactive: true },
-  { id: 'voice-choice', settings: true, target: '#server-voice, #browser-voice, [data-tour="voice-type"]', title: 'Elige tu voz', text: 'Elige una voz disponible en el selector. Pocket TTS utiliza una voz local que debes configurar en Ajustes.', interactive: true },
-  { id: 'voice-speed', settings: true, target: '[data-tour="voice-speed"], [data-tour="voice-type"]', title: 'Velocidad y tono', text: 'Ajusta estos controles para hablar a tu ritmo. En Pocket TTS estos controles no se aplican.', interactive: true },
-  { id: 'voice-test', settings: true, target: '[data-tour="voice-test"]', title: 'Escucha tu voz', text: 'Pulsa «Probar voz» para escuchar tu selección. Este es el único paso que reproduce audio durante la guía.', interactive: true },
-  { id: 'form', settings: true, target: '#grammatical-form', title: 'Cómo hablas de ti', text: 'Elige masculino o femenino para las palabras del tablero y las nuevas sugerencias. Tus mensajes escritos conservan tus palabras.', interactive: true },
-  { id: 'size', settings: true, target: '#pictogram-size', title: 'Un tamaño cómodo', text: 'Mueve el control para ajustar las casillas, los pictogramas y el texto. La muestra cambia al momento.', interactive: true },
-  { id: 'tile-speech', settings: true, target: '[data-tour="tile-speech"]', title: 'Leer al tocar', text: 'Activa esta opción si quieres oír cada palabra al añadirla. «Hablar» siempre dice el mensaje completo. La práctica de esta guía permanece en silencio.', interactive: true },
-  { id: 'tone', settings: true, target: '#response-tone', title: 'Tu estilo de respuesta', text: 'Elige el estilo de las sugerencias: natural, informal, formal, breve o cálido.', interactive: true },
-  { id: 'count', settings: true, target: '#response-count', title: 'Cuántas opciones quieres', text: 'Elige entre tres y seis respuestas. Menos opciones pueden hacer más fácil elegir.', interactive: true },
-  { id: 'context-setting', settings: true, target: '#user-context', title: 'Un poco sobre ti', text: 'Puedes añadir gustos o detalles para personalizar las respuestas. Es opcional: se guarda en este navegador y se envía con las solicitudes de sugerencias.', interactive: true },
-  { id: 'language', settings: true, target: '#listening-language', title: 'Idioma de escucha', text: 'Elige el idioma de las personas con las que conversas.', interactive: true },
-  { id: 'recognition', settings: true, target: '[data-tour="recognition"]', title: 'Cómo escuchar', text: 'Conversación transcribe el audio en pausas. Texto en directo utiliza el reconocimiento del navegador, si está disponible.', interactive: true },
-  { id: 'pause', settings: true, target: '[data-tour="listening-pause"]', title: 'Da tiempo para terminar', text: 'Una pausa más larga evita pedir respuestas antes de que la otra persona termine. Tus cambios se guardan automáticamente.', interactive: true },
-  { id: 'board-tiles', view: 'board', target: '.aac-tile-grid .aac-tile', title: 'Toca una palabra', text: 'Toca el pictograma resaltado para añadirlo a «Mi mensaje». Usas el tablero real: durante la guía, la práctica queda en silencio y no se guarda.', interactive: true },
-  { id: 'composer', view: 'board', target: '#message-draft', title: 'Aquí construyes tu mensaje', text: 'Las palabras aparecen aquí. También puedes escribir directamente. Prueba a editar el mensaje; esta práctica se descarta al terminar.', interactive: true },
-  { id: 'speak', view: 'board', target: '.aac-speak', title: 'Hablar y detener', text: 'Este botón dice el mensaje completo y cambia a «Detener» durante la reproducción. Enter también habla; Mayús + Enter añade una línea.' },
-  { id: 'edit', view: 'board', target: '.aac-edit-tools', title: 'Borrar y limpiar', text: '«Borrar» quita el último elemento. «Limpiar» vacía el mensaje. Puedes probarlos con tu mensaje de práctica.', interactive: true },
-  { id: 'find', view: 'board', target: '.aac-board-actions', title: 'Encuentra tus palabras', text: 'El tablero empieza en «Categorías». Elige una carpeta o usa «Buscar» para encontrar palabras y frases. «Inicio» abre las palabras esenciales; «Categorías» vuelve a las carpetas.', interactive: true },
-  { id: 'save', view: 'board', target: '[aria-label="Guardar frase"]', title: 'Tus frases favoritas', text: 'El corazón guarda el mensaje en «Mis frases». Allí puedes organizarlo y personalizar las frases rápidas. La flecha circular junto a él deshace el último cambio.' },
-  { id: 'quick', target: '.aac-quick button', title: 'Frases a un toque', text: 'Estas frases rápidas hablan inmediatamente al tocarlas. Están disponibles también mientras conversas.' },
-  { id: 'listen', target: '.aac-listen', title: 'Escuchar y pausar', text: 'Este botón inicia o detiene la escucha. El navegador te pedirá permiso para usar el micrófono. La escucha se pausa mientras tu voz habla; durante la guía sigue apagada.' },
-  { id: 'transcript', target: '#conversation-hearing', title: 'Lo que estás escuchando', text: 'Aquí aparece la transcripción. «Escribir o corregir lo que dijo» permite introducir el mensaje del interlocutor si el micrófono no está disponible.' },
-  { id: 'visibility', target: '#conversation-toggle-transcript', title: 'Despeja la pantalla', text: 'Este botón oculta o muestra la transcripción. El botón de mensajes abre el historial de la conversación en pantallas pequeñas.' },
-  { id: 'replies', target: '.aac-replies .aac-reply', title: 'Elige qué decir', text: 'Toca una tarjeta para hablar o usa «Editar en mi mensaje» para cambiarla antes. Los números 1–6 eligen respuestas cuando no estás escribiendo. Esta tarjeta es un ejemplo temporal.' },
-  { id: 'direct', target: '.aac-reply-quick-actions', title: 'Responde al momento', text: '«Sí», «No» y «¿Puedes repetir?» hablan con un toque. Las sugerencias nunca se reproducen por sí solas.' },
-  { id: 'regenerate', target: '.aac-regenerate-btn', title: 'Pide otras opciones', text: '«Otras respuestas» genera opciones nuevas para lo que has escuchado.' },
-  { id: 'topics', target: '.aac-header-topics', title: 'Retoma un tema', text: 'Los temas aparecen aquí durante la conversación. Toca uno para volver a él; quita el tema activo para seguir la conversación general.' },
-  { id: 'mode', target: '#conversation-speak-mode', title: 'Dirige la conversación', text: '«Modo hablar» propone formas de expresar lo que tú quieres decir. Tócalo otra vez para volver a las respuestas.' },
-  { id: 'write', target: '#conversation-write', title: 'Escribe tu propia respuesta', text: '«Escribir» abre el mismo editor de mensajes con el teclado. Puedes decir lo que quieras sin elegir una sugerencia.' },
-  { id: 'context', target: '#header-context-btn', title: 'Cambia tu contexto aquí', text: 'Este botón permite consultar o modificar lo que la IA sabe sobre ti sin buscarlo dentro de Ajustes.' },
-  { id: 'agent', view: 'agent', target: '.aac-command', title: 'Pide ayuda al agente', text: 'Aquí puedes escribir instrucciones para la luz de demostración, el calendario o tu contexto personal. Los mensajes que dices también pueden interpretarse como instrucciones.' },
-  { id: 'light', view: 'agent', target: '#agent-smart-light-bulb', title: 'Luz de demostración', text: 'Esta bombilla enciende o apaga la luz virtual. Los controles de abajo cambian su color. El botón «Luz» del encabezado abre este panel.' },
-  { id: 'calendar', view: 'agent', target: '[aria-controls="agent-event-form"]', title: 'Tu calendario', text: '«Nuevo evento» abre un formulario con título, fecha y hora. Los eventos aparecen debajo y se pueden eliminar.' },
-  { id: 'history', view: 'history', target: '.aac-history li', title: 'Recupera un mensaje', text: 'En Historial, el botón de voz repite un mensaje y el teclado permite editarlo. Este mensaje es un ejemplo temporal. «Borrar historial» pide confirmación.' },
-  { id: 'ready', target: '[aria-label="Ajustes y clonar mi voz"]', title: 'Ya conoces tu espacio', text: 'Tus preferencias están guardadas. Vuelve a este botón para cambiarlas o repetir la guía con «Abrir tutorial». Al terminar podrás empezar a conversar.' },
-].filter(step => AGENT_ENABLED || step.view !== 'agent');
+const SECTION_IDS = ['welcome', 'conversation', 'board', 'more'];
+
+// A deliberately short first-run tour (10 steps): only the essentials, in priority order.
+// Step ids 'board-tiles' and 'speak' are also read by CommunicationBoard to reset the practice board.
+const STEP_DEFS = [
+  // 1. What the app does
+  { id: 'welcome', section: 'welcome', view: 'conversation', target: '.aac-tabs' },
+
+  // 2. Conversation: the mic listens, replies appear, tap one to speak it
+  { id: 'listen', section: 'conversation', view: 'conversation', target: '#conversation-hearing' },
+  { id: 'replies', section: 'conversation', view: 'conversation', target: '.aac-replies .aac-reply' },
+  { id: 'quick', section: 'conversation', view: 'conversation', target: '.aac-quick' },
+  { id: 'write', section: 'conversation', view: 'conversation', target: '#conversation-write' },
+
+  // 3. The pictogram board
+  { id: 'board-tiles', section: 'board', view: 'board', target: '.aac-tile-grid .aac-tile', interactive: true },
+  { id: 'speak', section: 'board', view: 'board', target: '.aac-speak' },
+
+  // 4. Planners, About me, Settings (voice) and where to replay the tour.
+  // Planners never fetch on open, so visiting them here makes no API calls.
+  { id: 'planners', section: 'more', view: 'planner-visual', target: '#tab-planner-visual' },
+  { id: 'context', section: 'more', view: 'conversation', target: '#header-context-btn' },
+  { id: 'ready', section: 'more', view: 'conversation', target: '#header-settings-btn' },
+];
+
 function initialStep() {
-  try { const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); return saved?.status === 'in-progress' && Number.isInteger(saved.step) ? Math.max(0, Math.min(steps.length - 1, saved.step)) : 0; }
-  catch { return 0; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved?.status !== 'in-progress') return 0;
+    if (typeof saved.stepId === 'string') {
+      const byId = STEP_DEFS.findIndex(item => item.id === saved.stepId);
+      if (byId >= 0) return byId;
+    }
+    return Number.isInteger(saved.step) ? Math.max(0, Math.min(STEP_DEFS.length - 1, saved.step)) : 0;
+  } catch {
+    return 0;
+  }
 }
+
 function remember(status, step) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ status, step })); } catch { /* The tour remains usable without storage. */ }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ status, step, stepId: STEP_DEFS[step]?.id }));
+  } catch {
+    /* The tour remains usable without storage. */
+  }
 }
+
 const focusableSelector = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const clamp = (value, min, max) => Math.max(min, Math.min(Math.max(min, max), value));
+const SPOT_PAD = 6;
+const MIN_GAP = 8;
+const PREF_GAP = 36;
+const POINTER_MIN_GAP = 28;
+
+function findScrollableAncestor(node) {
+  for (let ancestor = node?.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    if (ancestor === document.body || ancestor === document.documentElement) continue;
+    const style = getComputedStyle(ancestor);
+    if (/(auto|scroll)/.test(style.overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 2) {
+      return ancestor;
+    }
+  }
+  return null;
+}
+
+function getClippedScrollerBounds(scroller) {
+  const raw = scroller.getBoundingClientRect();
+  let top = Math.max(0, raw.top);
+  let bottom = Math.min(window.innerHeight, raw.bottom);
+  for (let anc = scroller.parentElement; anc && anc !== document.body && anc !== document.documentElement; anc = anc.parentElement) {
+    if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(anc).overflowY)) {
+      const b = anc.getBoundingClientRect();
+      top = Math.max(top, b.top);
+      bottom = Math.min(bottom, b.bottom);
+    }
+  }
+  return { top, bottom, height: Math.max(0, bottom - top) };
+}
+
+function computeVisibleSpotlight(r, node, w, h) {
+  let visibleTop = r.top;
+  let visibleBottom = r.bottom;
+  let visibleLeft = r.left;
+  let visibleRight = r.right;
+  for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    if (ancestor === document.body || ancestor === document.documentElement) continue;
+    const style = getComputedStyle(ancestor);
+    if (/(auto|scroll|hidden|clip)/.test(style.overflowY)) {
+      const bounds = ancestor.getBoundingClientRect();
+      visibleTop = Math.max(visibleTop, bounds.top);
+      visibleBottom = Math.min(visibleBottom, bounds.bottom);
+    }
+    if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) {
+      const bounds = ancestor.getBoundingClientRect();
+      visibleLeft = Math.max(visibleLeft, bounds.left);
+      visibleRight = Math.min(visibleRight, bounds.right);
+    }
+  }
+  const top = clamp(visibleTop - SPOT_PAD, 4, h - 8);
+  const left = clamp(visibleLeft - SPOT_PAD, 4, w - 8);
+  const bottom = clamp(visibleBottom + SPOT_PAD, top + 4, h - 4);
+  const right = clamp(visibleRight + SPOT_PAD, left + 4, w - 4);
+  return { top, left, right, bottom, width: right - left, height: bottom - top };
+}
+
+function overlapArea(a, b) {
+  const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+  const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  return ox * oy;
+}
+
+function pickBestPlacement(spot, targetRect, cw, ch, w, h) {
+  const margin = w <= 360 || h <= 420 ? 8 : 12;
+  const maxX = Math.max(margin, w - cw - margin);
+  const maxY = Math.max(margin, h - ch - margin);
+
+  const candidates = [
+    {
+      side: 'right',
+      x: clamp(spot.right + PREF_GAP, Math.min(spot.right + MIN_GAP, maxX), maxX),
+      y: clamp(spot.top, margin, maxY),
+      gap: (x) => x - spot.right,
+      bias: w >= 760 ? 12 : 4,
+    },
+    {
+      side: 'left',
+      x: clamp(spot.left - PREF_GAP - cw, margin, Math.max(margin, spot.left - MIN_GAP - cw)),
+      y: clamp(spot.top, margin, maxY),
+      gap: (x) => spot.left - (x + cw),
+      bias: w >= 760 ? 10 : 3,
+    },
+    {
+      side: 'below',
+      x: clamp(spot.left + (spot.width - cw) / 2, margin, maxX),
+      y: clamp(spot.bottom + PREF_GAP, Math.min(spot.bottom + MIN_GAP, maxY), maxY),
+      gap: (_, y) => y - spot.bottom,
+      bias: 9,
+    },
+    {
+      side: 'above',
+      x: clamp(spot.left + (spot.width - cw) / 2, margin, maxX),
+      y: clamp(spot.top - PREF_GAP - ch, margin, Math.max(margin, spot.top - MIN_GAP - ch)),
+      gap: (_, y) => spot.top - (y + ch),
+      bias: 7,
+    },
+  ].map(cand => {
+    const cardRect = { left: cand.x, top: cand.y, right: cand.x + cw, bottom: cand.y + ch, width: cw, height: ch };
+    const gapDist = cand.gap(cand.x, cand.y);
+    const targetOv = overlapArea(cardRect, targetRect);
+    const spotOv = overlapArea(cardRect, spot);
+    const fitsCleanly = targetOv === 0 && spotOv === 0 && gapDist >= MIN_GAP - 0.5;
+    const distPenalty = Math.hypot(
+      (cardRect.left + cardRect.right) / 2 - (spot.left + spot.right) / 2,
+      (cardRect.top + cardRect.bottom) / 2 - (spot.top + spot.bottom) / 2
+    ) * 0.03;
+    const arrowBonus = gapDist >= POINTER_MIN_GAP ? 18 : Math.max(0, gapDist) * 0.6;
+    const score = (fitsCleanly ? 100000 : 0) - targetOv * 10 - spotOv * 4 + arrowBonus + cand.bias - distPenalty;
+    return { ...cand, cardRect, gapDist, fitsCleanly, score };
+  });
+
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0];
+}
+
+function pickFacingCoord(spotMin, spotMax, cardMin, cardMax) {
+  const spotSpan = spotMax - spotMin;
+  const spotPad = Math.min(14, Math.max(4, spotSpan * 0.2));
+  const cardPad = Math.min(24, Math.max(12, (cardMax - cardMin) * 0.15));
+  const sMin = spotMin + spotPad;
+  const sMax = Math.max(sMin, spotMax - spotPad);
+  const cMin = cardMin + cardPad;
+  const cMax = Math.max(cMin, cardMax - cardPad);
+  const ovMin = Math.max(sMin, cMin);
+  const ovMax = Math.min(sMax, cMax);
+  if (ovMax >= ovMin) {
+    return clamp((spotMin + spotMax) / 2, ovMin, ovMax);
+  }
+  return clamp((cardMin + cardMax) / 2, sMin, sMax);
+}
+
+function buildPointer(cardRect, spot, side, gapDist) {
+  if (gapDist < POINTER_MIN_GAP) return null;
+  const clearance = clamp(gapDist * 0.3, 9, 12);
+  const cardPadX = Math.min(26, cardRect.width * 0.2);
+  const cardPadY = Math.min(24, cardRect.height * 0.2);
+
+  if (side === 'right') {
+    const endX = spot.right + clearance;
+    const endY = pickFacingCoord(spot.top, spot.bottom, cardRect.top, cardRect.bottom);
+    const startX = cardRect.left - 1;
+    const startY = clamp(endY, cardRect.top + cardPadY, cardRect.bottom - cardPadY);
+    const dx = Math.max(8, startX - endX);
+    return {
+      startX,
+      startY,
+      endX,
+      endY,
+      d: `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${(startX - dx * 0.45).toFixed(1)} ${startY.toFixed(1)}, ${(endX + dx * 0.45).toFixed(1)} ${endY.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+    };
+  }
+  if (side === 'left') {
+    const endX = spot.left - clearance;
+    const endY = pickFacingCoord(spot.top, spot.bottom, cardRect.top, cardRect.bottom);
+    const startX = cardRect.right + 1;
+    const startY = clamp(endY, cardRect.top + cardPadY, cardRect.bottom - cardPadY);
+    const dx = Math.max(8, endX - startX);
+    return {
+      startX,
+      startY,
+      endX,
+      endY,
+      d: `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${(startX + dx * 0.45).toFixed(1)} ${startY.toFixed(1)}, ${(endX - dx * 0.45).toFixed(1)} ${endY.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+    };
+  }
+  if (side === 'below') {
+    const endY = spot.bottom + clearance;
+    const endX = pickFacingCoord(spot.left, spot.right, cardRect.left, cardRect.right);
+    const startY = cardRect.top - 1;
+    const startX = clamp(endX, cardRect.left + cardPadX, cardRect.right - cardPadX);
+    const dy = Math.max(8, startY - endY);
+    return {
+      startX,
+      startY,
+      endX,
+      endY,
+      d: `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${startX.toFixed(1)} ${(startY - dy * 0.45).toFixed(1)}, ${endX.toFixed(1)} ${(endY + dy * 0.45).toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+    };
+  }
+  const endY = spot.top - clearance;
+  const endX = pickFacingCoord(spot.left, spot.right, cardRect.left, cardRect.right);
+  const startY = cardRect.bottom + 1;
+  const startX = clamp(endX, cardRect.left + cardPadX, cardRect.right - cardPadX);
+  const dy = Math.max(8, endY - startY);
+  return {
+    startX,
+    startY,
+    endX,
+    endY,
+    d: `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${startX.toFixed(1)} ${(startY + dy * 0.45).toFixed(1)}, ${endX.toFixed(1)} ${(endY - dy * 0.45).toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+  };
+}
 
 export function OnboardingModal({ onStepChange, tts, onClose }) {
+  const { t } = useI18n();
   const [step, setStep] = useState(initialStep);
   const [position, setPosition] = useState(null);
-  const card = useRef(null), heading = useRef(null), target = useRef(null);
+  const card = useRef(null);
+  const heading = useRef(null);
+  const target = useRef(null);
+
+  const steps = useMemo(
+    () => STEP_DEFS.map(def => ({
+      ...def,
+      title: t(`onboarding.step.${def.id}.title`),
+      text: t(`onboarding.step.${def.id}.text`),
+    })),
+    [t]
+  );
+
+  const sectionStarts = useMemo(
+    () => SECTION_IDS.map(id => ({
+      id,
+      label: t(`onboarding.section.${id}.label`),
+      short: t(`onboarding.section.${id}.short`),
+      startIndex: steps.findIndex(item => item.section === id),
+    })).filter(sec => sec.startIndex >= 0),
+    [steps, t]
+  );
+
   const current = steps[step];
   const callbacks = useRef({ onClose, tts, step });
-  useEffect(() => { callbacks.current = { onClose, tts, step }; });
-  const finish = status => { remember(status, step); tts.stop(); onClose(status === 'completed' ? 'conversation' : undefined); };
+  useEffect(() => {
+    callbacks.current = { onClose, tts, step };
+  });
+
+  const finish = status => {
+    remember(status, step);
+    tts.stop();
+    onClose(status === 'completed' ? 'conversation' : undefined);
+  };
 
   useEffect(() => {
     document.body.classList.add('tour-active');
@@ -69,10 +292,11 @@ export function OnboardingModal({ onStepChange, tts, onClose }) {
       document.body.classList.remove('tour-active');
       requestAnimationFrame(() => {
         if (originalFocus?.isConnected && !originalFocus.closest('[inert]')) originalFocus.focus();
-        else document.querySelector('[aria-label="Ajustes y clonar mi voz"]')?.focus();
+        else document.querySelector('#header-settings-btn')?.focus();
       });
     };
   }, []);
+
   useLayoutEffect(() => {
     onStepChange({ ...current, view: current.view || 'conversation' });
     remember('in-progress', step);
@@ -80,101 +304,325 @@ export function OnboardingModal({ onStepChange, tts, onClose }) {
   }, [step, current, onStepChange]);
 
   useEffect(() => {
-    let frame, node, observer;
-    const findTarget = () => current.target.split(',').flatMap(selector => [...document.querySelectorAll(selector.trim())]).find(item => item.getClientRects().length && !item.closest('[hidden]'));
-    const measure = () => {
+    let frame;
+    let node;
+    let observer;
+    let scrollAdjusted = false;
+
+    const findTarget = () =>
+      current.target
+        .split(',')
+        .flatMap(selector => [...document.querySelectorAll(selector.trim())])
+        .find(item => item.getClientRects().length && !item.closest('[hidden]'));
+
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    }
+
+    function measure() {
       const found = findTarget();
-      if (!found || !card.current) { frame = requestAnimationFrame(measure); return; }
+      if (!found || !card.current) {
+        frame = requestAnimationFrame(measure);
+        return;
+      }
+
+      const scroller = findScrollableAncestor(found);
       if (node !== found) {
         node?.removeAttribute('data-tour-active');
-        node = found; target.current = found; node.setAttribute('data-tour-active', 'true');
-        node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-        observer?.disconnect(); observer = new ResizeObserver(schedule); observer.observe(node); observer.observe(card.current);
-      }
-      const r = node.getBoundingClientRect();
-      const w = window.innerWidth, h = window.innerHeight;
-      const cw = card.current.offsetWidth, ch = card.current.offsetHeight, gap = 18;
-      let x, y, side;
-      if (w - r.right >= cw + gap + 12) { x = r.right + gap; y = clamp(r.top, 12, h - ch - 12); side = 'right'; }
-      else if (r.left >= cw + gap + 12) { x = r.left - cw - gap; y = clamp(r.top, 12, h - ch - 12); side = 'left'; }
-      else if (h - r.bottom >= ch + gap + 12) { x = clamp(r.left, 12, w - cw - 12); y = r.bottom + gap; side = 'below'; }
-      else if (r.top >= ch + gap + 12) { x = clamp(r.left, 12, w - cw - 12); y = r.top - ch - gap; side = 'above'; }
-      else if (r.top >= ch + 4) { x = clamp(r.left, 12, w - cw - 12); y = Math.max(4, r.top - ch - 4); side = 'above'; }
-      else if (h - r.bottom >= ch + 8) { x = clamp(r.left, 12, w - cw - 12); y = r.bottom + 4; side = 'below'; }
-      else {
-        // Reserve the lower part of short screens for instructions and scroll
-        // the real control into the remaining visible area.
-        x = (w - cw) / 2; y = h - ch - 12; side = 'above';
-        const scroller = (() => { let ancestor = node.parentElement; while (ancestor) { if (/(auto|scroll)/.test(getComputedStyle(ancestor).overflowY) && ancestor.scrollHeight > ancestor.clientHeight) return ancestor; ancestor = ancestor.parentElement; } return null; })();
-        if (scroller && r.height + ch + gap + 24 <= h && r.height > y - scroller.getBoundingClientRect().top - gap) {
-          // On small phones a taller settings group fits below the callout.
-          const before = scroller.scrollTop;
-          scroller.scrollTop += r.top - (ch + gap + 12);
-          if (scroller.scrollTop !== before) { frame = requestAnimationFrame(measure); return; }
-          y = 12;
+        node = found;
+        target.current = found;
+        scrollAdjusted = false;
+        node.setAttribute('data-tour-active', 'true');
+
+        if (scroller) {
+          const sb = getClippedScrollerBounds(scroller);
+          const initialRect = node.getBoundingClientRect();
+          const pad = Math.min(18, sb.height * 0.12);
+          if (initialRect.top < sb.top + pad) {
+            scroller.scrollTop += initialRect.top - (sb.top + pad);
+          } else if (initialRect.bottom > sb.bottom - pad) {
+            const shiftDown = initialRect.bottom - (sb.bottom - pad);
+            const maxShiftWithoutClippingTop = initialRect.top - (sb.top + 8);
+            scroller.scrollTop += Math.min(shiftDown, Math.max(0, maxShiftWithoutClippingTop));
+          }
+        } else {
+          const vr = node.getBoundingClientRect();
+          if (vr.top < 0 || vr.bottom > window.innerHeight) {
+            node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+          }
         }
-        if (scroller && y !== 12 && r.bottom > y - gap && scroller.scrollHeight > scroller.clientHeight) {
-          const top = scroller.getBoundingClientRect().top;
-          const shift = r.top - top - 16;
-          if (Math.abs(shift) > 2) { const before = scroller.scrollTop; scroller.scrollTop += shift; if (scroller.scrollTop !== before) { frame = requestAnimationFrame(measure); return; } }
+
+        observer?.disconnect();
+        observer = new ResizeObserver(schedule);
+        observer.observe(node);
+        observer.observe(card.current);
+      }
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const cw = card.current.offsetWidth;
+      const ch = card.current.offsetHeight;
+
+      let r = node.getBoundingClientRect();
+      let spot = computeVisibleSpotlight(r, node, w, h);
+      let best = pickBestPlacement(spot, r, cw, ch, w, h);
+
+      if ((!best.fitsCleanly || best.gapDist < POINTER_MIN_GAP) && scroller && !scrollAdjusted) {
+        scrollAdjusted = true;
+        const sb = getClippedScrollerBounds(scroller);
+        const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+        const curScroll = scroller.scrollTop;
+        const margin = w <= 360 || h <= 420 ? 8 : 12;
+
+        const deltaToTop = clamp(r.top - (sb.top + 8), -curScroll, maxScroll - curScroll);
+        const bottomIfTop = r.bottom - deltaToTop + SPOT_PAD;
+        const freeBelow = h - margin - bottomIfTop;
+
+        const deltaToBottom = clamp(r.bottom - (sb.bottom - 8), -curScroll, maxScroll - curScroll);
+        const topIfBottom = r.top - deltaToBottom - SPOT_PAD;
+        const freeAbove = topIfBottom - margin;
+
+        const chosenDelta =
+          freeBelow >= ch + MIN_GAP || freeBelow >= freeAbove ? deltaToTop : deltaToBottom;
+
+        if (Math.abs(chosenDelta) > 1) {
+          scroller.scrollTop = curScroll + chosenDelta;
+          r = node.getBoundingClientRect();
+          spot = computeVisibleSpotlight(r, node, w, h);
+          best = pickBestPlacement(spot, r, cw, ch, w, h);
         }
       }
-      // Respect the same clipping as the actual scrolling panel; the outline
-      // must not cut a hole through navigation covering the control.
-      let visibleTop = r.top, visibleBottom = r.bottom;
-      for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
-        if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(ancestor).overflowY)) {
-          const bounds = ancestor.getBoundingClientRect();
-          visibleTop = Math.max(visibleTop, bounds.top); visibleBottom = Math.min(visibleBottom, bounds.bottom);
-        }
-      }
-      const top = clamp(visibleTop - 6, 4, h - 8), left = clamp(r.left - 6, 4, w - 8);
-      const bottom = clamp(visibleBottom + 6, top + 4, h - 4), right = clamp(r.right + 6, left + 4, w - 4);
-      setPosition({ x, y, side, cardWidth: cw, cardHeight: ch, rect: { top, left, width: right - left, height: bottom - top }, anchor: { x: clamp(r.left + r.width / 2, 8, w - 8), y: clamp((visibleTop + visibleBottom) / 2, 8, h - 8) } });
-    };
-    function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); }
-    // React may mount the requested screen after this effect starts.
+
+      const pointer = best.fitsCleanly ? buildPointer(best.cardRect, spot, best.side, best.gapDist) : null;
+      setPosition({
+        x: best.x,
+        y: best.y,
+        side: best.side,
+        rect: spot,
+        pointer,
+      });
+    }
+
     schedule();
-    const mutation = new MutationObserver(schedule); mutation.observe(document.querySelector('.vocalis-redesign'), { childList: true, subtree: true });
-    window.addEventListener('resize', schedule); window.addEventListener('scroll', schedule, true);
+    const root = document.querySelector('.vocalis-redesign') || document.body;
+    const mutation = new MutationObserver(schedule);
+    mutation.observe(root, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, true);
     window.visualViewport?.addEventListener('resize', schedule);
+
     const key = event => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); remember('skipped', callbacks.current.step); callbacks.current.tts.stop(); callbacks.current.onClose(); }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        remember('skipped', callbacks.current.step);
+        callbacks.current.tts.stop();
+        callbacks.current.onClose();
+        return;
+      }
       if (event.key !== 'Tab') return;
-      const inputs = current.interactive && node ? [node, ...node.querySelectorAll(focusableSelector)].filter(item => item.matches(focusableSelector) && !item.matches(':disabled') && item.getClientRects().length) : [];
-      const buttons = [...card.current.querySelectorAll(focusableSelector)].filter(item => item.getClientRects().length);
+      const inputs =
+        current.interactive && node
+          ? [node, ...node.querySelectorAll(focusableSelector)].filter(
+              item => item.matches(focusableSelector) && !item.matches(':disabled') && item.getClientRects().length
+            )
+          : [];
+      const buttons = [...card.current.querySelectorAll(focusableSelector)].filter(
+        item => item.getClientRects().length
+      );
       const nodes = [...inputs, ...buttons];
+      if (!nodes.length) return;
       const index = nodes.indexOf(document.activeElement);
-      const next = index < 0 ? (event.shiftKey ? nodes.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length;
-      event.preventDefault(); nodes[next]?.focus();
+      const next =
+        index < 0
+          ? event.shiftKey
+            ? nodes.length - 1
+            : 0
+          : (index + (event.shiftKey ? -1 : 1) + nodes.length) % nodes.length;
+      event.preventDefault();
+      nodes[next]?.focus();
     };
+
     const block = event => {
       if (card.current?.contains(event.target)) return;
       if (current.interactive && node?.contains(event.target)) return;
-      event.preventDefault(); event.stopImmediatePropagation();
+      event.preventDefault();
+      event.stopImmediatePropagation();
     };
+
     document.addEventListener('keydown', key, true);
     document.addEventListener('click', block, true);
     document.addEventListener('pointerdown', block, true);
+
     return () => {
-      cancelAnimationFrame(frame); observer?.disconnect(); mutation.disconnect(); node?.removeAttribute('data-tour-active'); target.current = null;
-      window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true); window.visualViewport?.removeEventListener('resize', schedule);
-      document.removeEventListener('keydown', key, true); document.removeEventListener('click', block, true); document.removeEventListener('pointerdown', block, true);
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      mutation.disconnect();
+      node?.removeAttribute('data-tour-active');
+      target.current = null;
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, true);
+      window.visualViewport?.removeEventListener('resize', schedule);
+      document.removeEventListener('keydown', key, true);
+      document.removeEventListener('click', block, true);
+      document.removeEventListener('pointerdown', block, true);
     };
   }, [current]);
-  function go(next) { tts.stop(); setPosition(null); setStep(next); }
+
+  function go(next) {
+    tts.stop();
+    setStep(clamp(next, 0, steps.length - 1));
+  }
+
+  const currentSectionIdx = sectionStarts.findIndex(sec => sec.id === current.section);
+  const currentSection = sectionStarts[currentSectionIdx] || sectionStarts[0];
+  const nextSection = sectionStarts[currentSectionIdx + 1] || null;
+  const canSkipSection = Boolean(nextSection && nextSection.startIndex > step + 1);
+  const progressPct = Math.round(((step + 1) / steps.length) * 100);
   const rect = position?.rect;
-  // The outline's large shadow dims everything except the real target. It
-  // never changes that control's position or replaces it with a copy.
-  return <div className="onboarding-tour">
-    {rect && <div className="onboarding-spotlight" aria-hidden="true" style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }} />}
-    {position && <svg className="onboarding-pointer" aria-hidden="true"><defs><marker id="tour-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" fill="#0e9caa" /></marker></defs><path markerEnd="url(#tour-arrow)" d={`M ${position.side === 'left' ? position.x + position.cardWidth : position.side === 'right' ? position.x : clamp(position.anchor.x, position.x + 20, position.x + position.cardWidth - 20)} ${position.side === 'below' ? position.y : position.side === 'above' ? position.y + position.cardHeight : clamp(position.anchor.y, position.y + 20, position.y + position.cardHeight - 20)} L ${position.anchor.x} ${position.anchor.y}`} /></svg>}
-    <section ref={card} className="onboarding-dialog" role="dialog" aria-modal="false" aria-labelledby="onboarding-title" aria-describedby="onboarding-description" data-settings={Boolean(current.settings)} data-step={current.id} data-target={current.target} style={position ? { left: position.x, top: position.y } : { left: 12, bottom: 12 }}>
-      <header><span>PRIMEROS PASOS · {step + 1} / {steps.length}</span><button type="button" onClick={() => finish('skipped')} aria-label="Cerrar tutorial"><X size={20} /></button></header>
-      <h2 ref={heading} id="onboarding-title" tabIndex={-1}>{current.title}</h2>
-      <p id="onboarding-description">{current.text}</p>
-      {current.interactive && <p className="onboarding-hint">Puedes usar el control resaltado ahora.</p>}
-      <footer><button type="button" onClick={() => finish('skipped')} className="onboarding-skip">Ahora no</button><div><button type="button" disabled={step === 0} onClick={() => go(step - 1)} aria-label="Paso anterior"><ArrowLeft size={18} /></button><button type="button" className="onboarding-primary" onClick={() => step === steps.length - 1 ? finish('completed') : go(step + 1)}>{step === steps.length - 1 ? 'Terminar' : 'Siguiente'}<ArrowRight size={18} /></button></div></footer>
-    </section>
-  </div>;
+  const pointer = position?.pointer;
+
+  return (
+    <div className="onboarding-tour">
+      {rect && (
+        <div
+          className="onboarding-spotlight"
+          aria-hidden="true"
+          style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }}
+        />
+      )}
+      {pointer && (
+        <svg className="onboarding-pointer" aria-hidden="true">
+          <defs>
+            <marker
+              id="tour-arrow"
+              markerUnits="userSpaceOnUse"
+              viewBox="0 0 12 12"
+              refX="10"
+              refY="6"
+              markerWidth="11"
+              markerHeight="11"
+              orient="auto"
+            >
+              <path d="M 1 1.5 L 10.5 6 L 1 10.5 L 3.2 6 Z" fill="#5146bd" />
+            </marker>
+          </defs>
+          <path className="onboarding-pointer-halo" d={pointer.d} />
+          <path className="onboarding-pointer-line" markerEnd="url(#tour-arrow)" d={pointer.d} />
+          <circle className="onboarding-pointer-origin" cx={pointer.startX} cy={pointer.startY} r="3.5" />
+        </svg>
+      )}
+      <section
+        ref={card}
+        className="onboarding-dialog"
+        role="dialog"
+        /* Modal on explanation steps; on "try it" steps the highlighted real control stays reachable
+           (it is part of the Tab cycle), so it must not be hidden from assistive technology. */
+        aria-modal={current.interactive ? 'false' : 'true'}
+        aria-labelledby="onboarding-title"
+        aria-describedby="onboarding-description"
+        data-settings={Boolean(current.settings)}
+        data-step={current.id}
+        data-section={current.section}
+        data-side={position?.side || 'below'}
+        data-target={current.target}
+        style={
+          position
+            ? { left: position.x, top: position.y }
+            : { left: 16, top: 16, opacity: 0 }
+        }
+      >
+        <header className="onboarding-header">
+          <div className="onboarding-meta">
+            <span className="onboarding-chapter-badge">{currentSection?.label}</span>
+            <span className="onboarding-counter">
+              {t('onboarding.stepCounter', { current: step + 1, total: steps.length })}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="onboarding-close"
+            onClick={() => finish('skipped')}
+            aria-label={t('onboarding.closeAria')}
+            title={t('onboarding.closeTitle')}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="onboarding-progress" aria-hidden="true">
+          <div className="onboarding-progress-fill" style={{ width: `${progressPct}%` }} />
+        </div>
+
+        <nav className="onboarding-sections" aria-label={t('onboarding.chaptersAria')}>
+          {sectionStarts.map((sec, idx) => {
+            const isActive = sec.id === current.section;
+            const isPast = idx < currentSectionIdx;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                className={`onboarding-section-pill${isActive ? ' is-active' : ''}${isPast ? ' is-past' : ''}`}
+                aria-current={isActive ? 'step' : undefined}
+                onClick={() => go(sec.startIndex)}
+              >
+                {sec.short}
+              </button>
+            );
+          })}
+        </nav>
+
+        <h2 ref={heading} id="onboarding-title" tabIndex={-1}>
+          {current.title}
+        </h2>
+        <p id="onboarding-description" className="onboarding-body">
+          {current.text}
+        </p>
+        {current.interactive && (
+          <p className="onboarding-hint">
+            <Sparkles size={13} aria-hidden="true" />
+            <span>{t('onboarding.interactiveHint')}</span>
+          </p>
+        )}
+
+        <footer className="onboarding-footer">
+          <div className="onboarding-secondary-actions">
+            <button type="button" onClick={() => finish('skipped')} className="onboarding-skip">
+              {t('onboarding.notNow')}
+            </button>
+            {canSkipSection && (
+              <button
+                type="button"
+                onClick={() => go(nextSection.startIndex)}
+                className="onboarding-skip-section"
+                title={t('onboarding.goToSection', { label: nextSection.label })}
+              >
+                {t('onboarding.skipSection')}
+              </button>
+            )}
+          </div>
+          <div className="onboarding-nav-actions">
+            <button
+              type="button"
+              className="onboarding-prev"
+              disabled={step === 0}
+              onClick={() => go(step - 1)}
+              aria-label={t('onboarding.prevStepAria')}
+            >
+              <ArrowLeft size={17} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="onboarding-primary"
+              onClick={() => (step === steps.length - 1 ? finish('completed') : go(step + 1))}
+            >
+              <span>{step === steps.length - 1 ? t('onboarding.finish') : t('onboarding.next')}</span>
+              <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  );
 }

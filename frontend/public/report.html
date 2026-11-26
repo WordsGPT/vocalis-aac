@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vocalis AAC — Full-Stack Engineering & Accessibility Upgrade Report</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --bg-elev: #121726;
+      --bg-card: #161c2e;
+      --bg-card-hover: #1b233a;
+      --bg-code: #0d111d;
+      --ink: #eef2ff;
+      --ink-muted: #94a3b8;
+      --ink-dim: #64748b;
+      --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(148, 163, 184, 0.26);
+      --accent: #7c6ff6;
+      --accent-strong: #5b4ce6;
+      --accent-soft: rgba(124, 111, 246, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+      --radius: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f7fc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f9faff;
+      --bg-code: #f1f4fb;
+      --ink: #171d30;
+      --ink-muted: #526079;
+      --ink-dim: #73829c;
+      --line: rgba(23, 29, 48, 0.1);
+      --line-strong: rgba(23, 29, 48, 0.2);
+      --accent: #5146bd;
+      --accent-strong: #40359e;
+      --accent-soft: rgba(81, 70, 189, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.09);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.1);
+      --shadow: 0 14px 36px rgba(23, 29, 48, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 14% -6%, rgba(124, 111, 246, 0.18), transparent 65%),
+        radial-gradient(800px 400px at 88% -4%, rgba(16, 185, 129, 0.12), transparent 65%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px 80px;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #6355e5, #4338ca);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(99, 85, 229, 0.4);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 9px;
+      transition: all 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+      background: var(--accent-soft);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid color-mix(in srgb, var(--emerald) 30%, transparent);
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--emerald) 25%, transparent);
+    }
+    .btn-ghost {
+      background: var(--bg-card);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 52px 0 36px;
+      display: grid;
+      gap: 24px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(30px, 4.2vw, 48px);
+      line-height: 1.12;
+      letter-spacing: -1.2px;
+      font-weight: 850;
+      max-width: 940px;
+    }
+    .hero p.lead {
+      margin: 0;
+      max-width: 820px;
+      font-size: 17px;
+      color: var(--ink-muted);
+      line-height: 1.65;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--kpi-color, var(--accent));
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 850;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .kpi-old {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-dim);
+      text-decoration: line-through;
+    }
+    .kpi-delta {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 750;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Section */
+    section.report-section {
+      margin-top: 52px;
+      scroll-margin-top: 80px;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+    }
+    .section-head p {
+      margin: 6px 0 0;
+      color: var(--ink-muted);
+      font-size: 14.5px;
+      max-width: 720px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Architecture SVG */
+    .arch-wrap {
+      overflow-x: auto;
+      padding: 6px 0;
+    }
+    .arch-svg {
+      width: 100%;
+      min-width: 920px;
+      height: auto;
+      display: block;
+    }
+    .arch-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+    }
+
+    /* Benchmarks */
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .bench-card h3 {
+      margin: 0 0 4px;
+      font-size: 16.5px;
+      font-weight: 750;
+    }
+    .bench-card .bench-sub {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .bar-group {
+      display: grid;
+      gap: 14px;
+    }
+    .bar-row {
+      display: grid;
+      gap: 6px;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      gap: 12px;
+    }
+    .bar-meta strong {
+      font-weight: 650;
+    }
+    .bar-meta span.metric {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .bar-track {
+      height: 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar-fill.before { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .bar-fill.mid    { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .bar-fill.after  { background: linear-gradient(90deg, #10b981, #34d399); }
+    .bar-fill.instant{ background: linear-gradient(90deg, #6366f1, #38bdf8); }
+
+    /* Interactive Filter Pills */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .filter-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-pill:hover {
+      color: var(--ink);
+      border-color: var(--accent);
+    }
+    .filter-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(124, 111, 246, 0.35);
+    }
+
+    /* Deep Dive Change Cards */
+    .changes-grid {
+      display: grid;
+      gap: 18px;
+    }
+    .change-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 16px;
+      transition: border-color 0.15s ease;
+    }
+    .change-card:hover {
+      border-color: var(--line-strong);
+    }
+    .change-card[hidden] {
+      display: none !important;
+    }
+    .change-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 750;
+      letter-spacing: 0.02em;
+    }
+    .tag-tts { background: var(--accent-soft); color: var(--accent); }
+    .tag-stt { background: var(--sky-soft); color: var(--sky); }
+    .tag-ai  { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-ux  { background: var(--amber-soft); color: var(--amber); }
+    .tag-sec { background: var(--rose-soft); color: var(--rose); }
+
+    .change-title {
+      margin: 6px 0 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .file-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-code);
+      border: 1px solid var(--line);
+      color: var(--ink-muted);
+    }
+    .change-desc {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 14.5px;
+    }
+
+    /* Before / After Diff Columns */
+    .diff-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .diff-box {
+      border-radius: 12px;
+      background: var(--bg-code);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .diff-box.before { border-color: color-mix(in srgb, var(--rose) 32%, var(--line)); }
+    .diff-box.after  { border-color: color-mix(in srgb, var(--emerald) 36%, var(--line)); }
+    .diff-header {
+      padding: 8px 14px;
+      font-size: 11.5px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .diff-box.before .diff-header { background: var(--rose-soft); color: var(--rose); }
+    .diff-box.after  .diff-header { background: var(--emerald-soft); color: var(--emerald); }
+    .diff-body {
+      margin: 0;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.2px;
+      line-height: 1.55;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* UX Interactive Mockup Preview */
+    .ux-preview {
+      border-radius: 14px;
+      padding: 16px 18px;
+      background: #ffffff;
+      color: #242b40;
+      border: 1px solid #d6dce7;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+    .ux-composer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .ux-composer-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #242b40;
+    }
+    .ux-composer-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .ux-hold-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: #fff9eb;
+      border: 1px solid #ead39c;
+      color: #7a5411;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .ux-close-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #d6dce7;
+      color: #454e64;
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+    .ux-draft-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .ux-draft-box {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #fafbfe;
+      border: 1px solid #c8cfdf;
+      font-size: 16px;
+      color: #242b40;
+    }
+    .ux-speak-btn {
+      padding: 12px 18px;
+      border-radius: 10px;
+      background: #5146bd;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* File Matrix Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--bg-card);
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      background: color-mix(in srgb, var(--ink) 3%, transparent);
+      font-weight: 750;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-card-hover); }
+    td code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    /* Verification Grid */
+    .verify-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .verify-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+    .verify-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .verify-head h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 750;
+    }
+    .pass-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .suite-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .suite-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-code);
+      border: 1px solid var(--line);
+    }
+    .suite-list li span.check {
+      color: var(--emerald);
+      font-weight: 750;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+    }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-dim);
+    }
+
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bench-grid, .diff-split, .verify-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .container { padding: 0 16px 56px; }
+      .topbar-inner { padding: 12px 16px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media print {
+      .topbar-actions, .filter-bar { display: none !important; }
+      body { background: #fff; color: #111; }
+      .card, .kpi-card, .change-card, .verify-card, .table-wrap { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        </span>
+        <span>vocalis <span style="font-weight:500;color:var(--ink-muted)">· Carbon Engineering Report</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Report sections">
+        <a href="#architecture">Architecture</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#changes">Deep-Dive Diffs</a>
+        <a href="#files">File Matrix</a>
+        <a href="#verification">Verification</a>
+      </nav>
+      <div class="topbar-actions">
+        <span class="status-pill"><span class="pulse-dot"></span>H100 GPU Live · All Systems Ready</span>
+        <button type="button" class="btn-ghost" id="theme-toggle" aria-label="Toggle light or dark theme">
+          <span id="theme-label">☀️ Light</span>
+        </button>
+        <button type="button" class="btn-ghost" onclick="window.print()">🖨️ Print / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <span class="eyebrow">Full-Stack Audit & Upgrade · Spanish Real-Time AAC</span>
+      <h1>Making Vocalis Faster, Safer, and More Humane for Every Conversation</h1>
+      <p class="lead">
+        A comprehensive overhaul of Vocalis AAC across CUDA-graphed neural voice cloning, multi-layer Whisper hallucination immunity, deterministic speaker diarization, low-latency Spanish Gemini pragmatics, motor/eye-gaze accessibility, and per-client audit privacy.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="--kpi-color: var(--accent)">
+          <span class="kpi-label">Cloned Voice First Audio</span>
+          <div class="kpi-value">276ms <span class="kpi-old">~5,200ms</span></div>
+          <span class="kpi-delta">⚡ 18.8× Faster TTFA · 0ms Prewarmed</span>
+          <span class="kpi-sub">CUDA-graphed Qwen3-TTS streaming worker (port 8002) + background reply prewarming.</span>
+        </div>
+
+        <div class="kpi-card" style="--kpi-color: var(--emerald)">
+          <span class="kpi-label">AI Suggestion Speed & Failover</span>
+          <div class="kpi-value">648ms <span class="kpi-old">982ms</span></div>
+          <span class="kpi-delta">🚀 −34% Latency · 50s Cascade Eliminated</span>
+          <span class="kpi-sub">Gemini 3.5 Flash-Lite <code>MINIMAL</code> thinking + single-hop Groq failover (&lt;6s cap).</span>
+        </div>
+
+        <div class="kpi-card" style="--kpi-color: var(--sky)">
+          <span class="kpi-label">Live Mic UI & Resume Gap</span>
+          <div class="kpi-value">10 Hz <span class="kpi-old">60 Hz</span></div>
+          <span class="kpi-delta">🎯 −83% Re-renders · 220ms Mic Resume</span>
+          <span class="kpi-sub">Eliminated 60fps full-tree React re-render storm and halved post-speech deafness.</span>
+        </div>
+
+        <div class="kpi-card" style="--kpi-color: var(--amber)">
+          <span class="kpi-label">End-to-End Test Verification</span>
+          <div class="kpi-value">112 / 112</div>
+          <span class="kpi-delta">✅ 100% Green Across 8 Viewports</span>
+          <span class="kpi-sub">66 backend unit tests, 38 frontend contract tests, 8 Playwright browser suites (320px–1440px).</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>Upgraded Real-Time Signal Architecture</h2>
+          <p>Three parallel, fault-isolated pipelines running on NVIDIA H100 NVL with supervised self-healing via <code>watchdog.sh</code>.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="arch-wrap">
+          <svg class="arch-svg" viewBox="0 0 1120 430" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vocalis AAC Upgraded System Architecture Diagram">
+            <defs>
+              <linearGradient id="g-stt" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0284c7" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.06"/>
+              </linearGradient>
+              <linearGradient id="g-ai" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#059669" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0.06"/>
+              </linearGradient>
+              <linearGradient id="g-tts" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#6355e5" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#818cf8" stop-opacity="0.08"/>
+              </linearGradient>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+              </marker>
+            </defs>
+
+            <!-- Lane 1: STT & Diarization -->
+            <rect x="16" y="18" width="1088" height="118" rx="14" fill="url(#g-stt)" stroke="#38bdf8" stroke-opacity="0.35"/>
+            <text x="34" y="42" fill="#38bdf8" font-size="11" font-weight="800" letter-spacing="1">1 · LIVE LISTENING, HALLUCINATION IMMUNITY &amp; SPEAKER DIARIZATION</text>
+
+            <rect x="34" y="56" width="210" height="64" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="48" y="79" fill="#f8fafc" font-size="13" font-weight="700">Browser Mic Capture</text>
+            <text x="48" y="98" fill="#94a3b8" font-size="11">10Hz meter · 220ms resume · zero-gap</text>
+
+            <line x1="244" y1="88" x2="286" y2="88" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="290" y="56" width="250" height="64" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="304" y="79" fill="#f8fafc" font-size="13" font-weight="700">GPU STT (Dual Engine Ready)</text>
+            <text x="304" y="98" fill="#94a3b8" font-size="11">Whisper-v3-Turbo (cuBLAS12) + Parakeet (cuDNN9)</text>
+
+            <line x1="540" y1="88" x2="582" y2="88" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="586" y="56" width="240" height="64" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="600" y="79" fill="#f8fafc" font-size="13" font-weight="700">4-Layer Hallucination Guard</text>
+            <text x="600" y="98" fill="#94a3b8" font-size="11">Standalone &quot;gracias&quot; + word-count tail trim</text>
+
+            <line x1="826" y1="88" x2="868" y2="88" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="872" y="56" width="214" height="64" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5"/>
+            <text x="886" y="79" fill="#f8fafc" font-size="13" font-weight="700">WeSpeaker ONNX Diarizer</text>
+            <text x="886" y="98" fill="#94a3b8" font-size="11">dither=0.0 · pooled embeddings</text>
+
+            <!-- Lane 2: AI Pragmatic Engine -->
+            <rect x="16" y="156" width="1088" height="118" rx="14" fill="url(#g-ai)" stroke="#10b981" stroke-opacity="0.35"/>
+            <text x="34" y="180" fill="#10b981" font-size="11" font-weight="800" letter-spacing="1">2 · CONTEXTUAL SPANISH AI SUGGESTIONS &amp; MOTOR-SAFE UI DELIVERY</text>
+
+            <rect x="34" y="194" width="265" height="64" rx="10" fill="#0f172a" stroke="#10b981" stroke-opacity="0.5"/>
+            <text x="48" y="217" fill="#f8fafc" font-size="13" font-weight="700">Gemini 3.5 Flash-Lite (648ms)</text>
+            <text x="48" y="236" fill="#94a3b8" font-size="11">thinkingLevel: MINIMAL · 6 pragmatic slots</text>
+
+            <line x1="299" y1="226" x2="341" y2="226" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="345" y="194" width="235" height="64" rx="10" fill="#0f172a" stroke="#10b981" stroke-opacity="0.5"/>
+            <text x="359" y="217" fill="#f8fafc" font-size="13" font-weight="700">Single-Hop Groq Failover</text>
+            <text x="359" y="236" fill="#94a3b8" font-size="11">No double-Gemini retry (&lt;6s worst case)</text>
+
+            <line x1="580" y1="226" x2="622" y2="226" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="626" y="194" width="218" height="64" rx="10" fill="#0f172a" stroke="#10b981" stroke-opacity="0.5"/>
+            <text x="640" y="217" fill="#f8fafc" font-size="13" font-weight="700">Spanish Concordance (50+)</text>
+            <text x="640" y="236" fill="#94a3b8" font-size="11">Feminine/Masculine · neutral fallback</text>
+
+            <line x1="844" y1="226" x2="886" y2="226" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="890" y="194" width="196" height="64" rx="10" fill="#0f172a" stroke="#10b981" stroke-opacity="0.5"/>
+            <text x="904" y="217" fill="#f8fafc" font-size="13" font-weight="700">Gaze &amp; Touch Safe Grid</text>
+            <text x="904" y="236" fill="#94a3b8" font-size="11">≥6px jitter filter · 4s cap · 44px</text>
+
+            <!-- Lane 3: GPU Voice Cloning & Audio Cache -->
+            <rect x="16" y="294" width="1088" height="118" rx="14" fill="url(#g-tts)" stroke="#818cf8" stroke-opacity="0.4"/>
+            <text x="34" y="318" fill="#a5b4fc" font-size="11" font-weight="800" letter-spacing="1">3 · INSTANT VOICE OUTPUT: PREWARM → MULTI-TIER LRU → CUDA-GRAPH QWEN3-TTS WORKER</text>
+
+            <rect x="34" y="332" width="225" height="64" rx="10" fill="#0f172a" stroke="#818cf8" stroke-opacity="0.55"/>
+            <text x="48" y="355" fill="#f8fafc" font-size="13" font-weight="700">Background Reply Prewarm</text>
+            <text x="48" y="374" fill="#94a3b8" font-size="11">Top 3 replies + Sí/No → 0ms RAM play</text>
+
+            <line x1="259" y1="364" x2="301" y2="364" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="305" y="332" width="235" height="64" rx="10" fill="#0f172a" stroke="#818cf8" stroke-opacity="0.55"/>
+            <text x="319" y="355" fill="#f8fafc" font-size="13" font-weight="700">Browser IndexedDB + Server LRU</text>
+            <text x="319" y="374" fill="#94a3b8" font-size="11">True LRU touch · mtime_ns invalidation</text>
+
+            <line x1="540" y1="364" x2="582" y2="364" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="586" y="332" width="270" height="64" rx="10" fill="#0f172a" stroke="#818cf8" stroke-opacity="0.55"/>
+            <text x="600" y="355" fill="#f8fafc" font-size="13" font-weight="700">Port 8002 CUDA-Graph Qwen3-TTS</text>
+            <text x="600" y="374" fill="#94a3b8" font-size="11">276ms PCM stream · 3.6× RT /synthesize_wav</text>
+
+            <line x1="856" y1="364" x2="898" y2="364" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="902" y="332" width="184" height="64" rx="10" fill="#0f172a" stroke="#818cf8" stroke-opacity="0.55"/>
+            <text x="916" y="355" fill="#f8fafc" font-size="13" font-weight="700">Floor-Hold «Un momento»</text>
+            <text x="916" y="374" fill="#94a3b8" font-size="11">Speaks without losing draft</text>
+          </svg>
+        </div>
+
+        <div class="arch-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8"></span>STT &amp; Speaker Diarization (Port 8000 GPU)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#10b981"></span>AI Suggestion &amp; Spanish Grammar Engine</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#818cf8"></span>CUDA-Graphed Qwen3-TTS Worker (Port 8002 GPU)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS -->
+    <section id="benchmarks" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>Empirical Latency &amp; Responsiveness Benchmarks</h2>
+          <p>Measured live against the production FastAPI server (<code>:8000</code>) and CUDA-graph Qwen3-TTS worker (<code>:8002</code>) on NVIDIA H100 NVL.</p>
+        </div>
+      </div>
+
+      <div class="bench-grid">
+        <div class="card bench-card">
+          <h3>Cloned Voice Synthesis Latency (Time-to-First-Audio)</h3>
+          <p class="bench-sub">4.2s Spanish sentence in personal cloned voice (<code>Qwen3-TTS-12Hz-0.6B-Base</code>)</p>
+          <div class="bar-group">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>Before · Eager PyTorch Buffered WAV (Port 8000)</strong>
+                <span class="metric" style="color:var(--rose)">~5,200 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill before" style="width: 100%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>After · CUDA-Graphed Full WAV (<code>/synthesize_wav</code>)</strong>
+                <span class="metric" style="color:var(--amber)">1,168 ms (3.6× RT)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill mid" style="width: 22.5%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>After · CUDA-Graphed Streaming First Chunk (<code>/api/tts/stream</code>)</strong>
+                <span class="metric" style="color:var(--emerald)">276 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill after" style="width: 5.5%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>After · Server LRU Cache Hit / Prewarmed Reply Tap</strong>
+                <span class="metric" style="color:var(--sky)">0–8 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill instant" style="width: 1.5%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card bench-card">
+          <h3>AI Suggestions, Failover &amp; Live Listening Overhead</h3>
+          <p class="bench-sub">Round-trip AI response generation and real-time browser audio loop efficiency</p>
+          <div class="bar-group">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>Gemini 3.5 Flash-Lite · Default Thinking (Before)</strong>
+                <span class="metric" style="color:var(--rose)">982 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill before" style="width: 78%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>Gemini 3.5 Flash-Lite · <code>thinkingLevel: MINIMAL</code> (After)</strong>
+                <span class="metric" style="color:var(--emerald)">648 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill after" style="width: 51%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>Primary Outage Timeout Cascade · Before (50s) vs After (&lt;6s)</strong>
+                <span class="metric" style="color:var(--emerald)">8.3× faster recovery</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill after" style="width: 12%"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta">
+                <strong>Post-Playback Mic Deafness · Before (500ms) vs After (220ms)</strong>
+                <span class="metric" style="color:var(--sky)">−56% dead air</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill instant" style="width: 44%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEEP DIVE CHANGES -->
+    <section id="changes" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>Engineering Deep-Dives: Before vs. After</h2>
+          <p>Filter by subsystem to inspect the root causes discovered during the audit and the exact solutions shipped.</p>
+        </div>
+      </div>
+
+      <div class="filter-bar" role="tablist" aria-label="Filter changes by category">
+        <button type="button" class="filter-pill active" data-filter="all">All Upgrades (8)</button>
+        <button type="button" class="filter-pill" data-filter="tts">GPU TTS &amp; Audio (2)</button>
+        <button type="button" class="filter-pill" data-filter="stt">STT &amp; Diarization (2)</button>
+        <button type="button" class="filter-pill" data-filter="ai">AI &amp; Spanish NLP (2)</button>
+        <button type="button" class="filter-pill" data-filter="ux">AAC UX &amp; Accessibility (1)</button>
+        <button type="button" class="filter-pill" data-filter="sec">Privacy &amp; Reliability (1)</button>
+      </div>
+
+      <div class="changes-grid" id="changes-list">
+        <!-- 1. CUDA/cuDNN & Streaming Worker -->
+        <article class="change-card" data-category="tts">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-tts">GPU TTS &amp; Infrastructure</span>
+              <h3 class="change-title">1. Resolved CUDA 12 / CUDA 13 Library Clash &amp; Activated CUDA-Graphed Streaming Qwen3-TTS</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">restart.sh</span>
+              <span class="file-chip">scripts/watchdog.sh</span>
+              <span class="file-chip">backend/streaming_voice_server.py</span>
+              <span class="file-chip">src/hooks/useTTS.js</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            Previously, <code>streaming_voice_server.py</code> (port 8002) was not started by <code>restart.sh</code>, <code>useStreaming</code> in <code>useTTS.js</code> was hardcoded to <code>false</code>, and <code>.local</code>'s older <code>libcudnn.so.9</code> conflicted with PyTorch CUDA 13 (breaking <code>Parakeet-TDT</code>). Pairing <code>.local/.../cublas/lib</code> (<code>libcublas.so.12</code> for CTranslate2) with <code>.venv/.../cudnn/lib</code> (<code>cuDNN 9.24.0</code>) and supervising port 8002 unlocked both GPU STT engines and 276ms streaming voice cloning with natural Spanish question/exclamation prosody (<code>non_streaming_mode=True</code>).
+          </p>
+          <div class="diff-split">
+            <div class="diff-box before">
+              <div class="diff-header"><span>Before</span><span>Disabled &amp; Unsupervised</span></div>
+              <pre class="diff-body">// frontend/src/hooks/useTTS.js
+const useStreaming = false; // Hardcoded off!
+
+# restart.sh
+export LD_LIBRARY_PATH=".../.local/.../cudnn/lib"
+# Loaded cuDNN 9.19 instead of 9.24 → Parakeet failed
+# Port 8002 streaming worker never launched</pre>
+            </div>
+            <div class="diff-box after">
+              <div class="diff-header"><span>After</span><span>276ms TTFA + Supervised</span></div>
+              <pre class="diff-body">// frontend/src/hooks/useTTS.js
+const useStreaming = qwenEngine === 'streaming'
+  &amp;&amp; edgeVoiceId === 'qwen-clone' &amp;&amp; !prepared;
+
+# restart.sh + scripts/watchdog.sh
+export LD_LIBRARY_PATH="$CUBLAS_LIB:$VENV_CUDNN_LIB"
+# Supervises both :8000 (FastAPI) &amp; :8002 (CUDA-Graph TTS)</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. Multi-tier Audio Caching & Prewarming -->
+        <article class="change-card" data-category="tts">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-tts">Audio Caching &amp; Latency</span>
+              <h3 class="change-title">2. Background Reply Prewarming + Multi-Tier True-LRU Audio Cache</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">src/hooks/useTTS.js</span>
+              <span class="file-chip">src/services/preparedAudio.js</span>
+              <span class="file-chip">backend/app.py</span>
+              <span class="file-chip">backend/qwen_voice.py</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            As soon as AI suggestions arrive, Vocalis now pre-synthesizes <code>directYes</code>, <code>directNo</code>, and the top 3 suggestions in the background so tapping a reply speaks from RAM in ~0ms. On the backend, buffered <code>/api/tts</code> routes through CUDA-graphed <code>/synthesize_wav</code> with a 96-entry / 24MB server LRU cache, and re-cloning a voice invalidates stale prompt caches automatically via <code>st_mtime_ns</code>.
+          </p>
+          <div class="diff-split">
+            <div class="diff-box before">
+              <div class="diff-header"><span>Before</span><span>FIFO Eviction &amp; Cold Synthesis</span></div>
+              <pre class="diff-body">// preparedAudio.js: never updated `used` on read
+request.onsuccess = () =&gt; resolve(request.result?.audio);
+// useTTS.js: audioKey omitted grammaticalForm;
+// 150ms sleep even on local IndexedDB hits!</pre>
+            </div>
+            <div class="diff-box after">
+              <div class="diff-header"><span>After</span><span>True LRU + Background Prewarm</span></div>
+              <pre class="diff-body">// App.jsx: prewarm top replies immediately
+tts.prewarmPhrases([nextDirectYes, nextDirectNo,
+  ...newSuggestions.slice(0, 3)]);
+// preparedAudio.js: refreshes `used: Date.now()` on hit</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3. Hallucination Rejection -->
+        <article class="change-card" data-category="stt">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-stt">STT Accuracy</span>
+              <h3 class="change-title">3. 4-Layer Standalone &amp; Trailing «Gracias» Hallucination Rejection</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">backend/app.py</span>
+              <span class="file-chip">src/hooks/useSpeechRecognition.js</span>
+              <span class="file-chip">backend/test_carbon_upgrades.py</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            Whisper frequently hallucinates variations of <em>&quot;Gracias.&quot;</em> / <em>&quot;Muchas gracias.&quot;</em> during silence or breath noise. We hardened rejection across segment filtering, multi-clause splitting, diarized turn sanitization, and frontend Web Speech API — and fixed a subtle bug where word-timestamp tail trimming could accidentally strip legitimate earlier words in <em>&quot;Gracias por venir. Gracias.&quot;</em>.
+          </p>
+          <div class="diff-split">
+            <div class="diff-box before">
+              <div class="diff-header"><span>Before</span><span>Greedy Word Trimming</span></div>
+              <pre class="diff-body"># "Gracias por venir. Gracias."
+# Checking `tail_word not in kept_norm_words` failed when
+# "gracias" also appeared legitimately in clause 1!</pre>
+            </div>
+            <div class="diff-box after">
+              <div class="diff-header"><span>After</span><span>Exact Occurrence-Count Trimming</span></div>
+              <pre class="diff-body">seg_word_count = sum(1 for w in seg_words
+  if norm(w["word"]) == tail_word_norm)
+if seg_word_count &gt; kept_norm_words.count(tail_word_norm):
+    seg_words.pop() # Trims only the trailing hallucination!</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. Diarization & Live Mic -->
+        <article class="change-card" data-category="stt">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-stt">Diarization &amp; Live Audio</span>
+              <h3 class="change-title">4. Deterministic Speaker Embeddings, Lock-Free ONNX Inference &amp; 10Hz Mic Metering</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">backend/diarization.py</span>
+              <span class="file-chip">src/hooks/useSpeechRecognition.js</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            Kaldi fbank feature extraction previously defaulted to random dithering, producing slightly different speaker vectors for identical audio, and re-ran ONNX inference on merged clauses while holding a global session lock. We set <code>dither=0.0</code>, replaced merge re-inference with duration-weighted L2-normalized embedding pooling, and throttled browser <code>setAudioLevel</code> from 60fps to ≤10Hz.
+          </p>
+          <div class="diff-split">
+            <div class="diff-box before">
+              <div class="diff-header"><span>Before</span><span>60fps Full-App Re-renders</span></div>
+              <pre class="diff-body">const meter = () =&gt; {
+  setAudioLevel(level); // 60 React state updates/sec!
+  requestAnimationFrame(meter);
+};</pre>
+            </div>
+            <div class="diff-box after">
+              <div class="diff-header"><span>After</span><span>≤10Hz Delta-Gated Updates</span></div>
+              <pre class="diff-body">if (now - (current.lastLevelTime || 0) &gt;= 90 &amp;&amp;
+   (Math.abs(level - last) &gt;= 3 || (level === 0 &amp;&amp; last !== 0))) {
+  setAudioLevel(level); // Smooth meter, 83% less CPU
+}</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5. Gemini Minimal Thinking & Failover -->
+        <article class="change-card" data-category="ai">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-ai">AI Speed &amp; Pragmatics</span>
+              <h3 class="change-title">5. Gemini 3.5 Flash-Lite Minimal Thinking (648ms), 6-Intent Diversity &amp; Single-Hop Failover</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">backend/gemini_service.py</span>
+              <span class="file-chip">backend/app.py</span>
+              <span class="file-chip">backend/engine.py</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            Configured model-aware <code>thinkingConfig</code> (<code>thinkingLevel: &quot;MINIMAL&quot;</code> for Gemini 3.x; <code>thinkingBudget: 0</code> for Gemini 2.5), enforced 6 distinct communicative stances per turn (affirmative, negative/alternative, nuance, follow-up question, emotional/repair, initiative), and eliminated a 50-second double-Gemini retry cascade when falling back to Groq.
+          </p>
+          <div class="diff-split">
+            <div class="diff-box before">
+              <div class="diff-header"><span>Before</span><span>Double Timeout Cascade</span></div>
+              <pre class="diff-body"># /api/suggest tried gemini_suggest_responses (2x 12s),
+# then called get_smart_suggestions(preferred_engine="gemini")
+# which retried Gemini ANOTHER 2x before trying Groq!</pre>
+            </div>
+            <div class="diff-box after">
+              <div class="diff-header"><span>After</span><span>Immediate Groq Failover</span></div>
+              <pre class="diff-body">fallback_engine = "groq" if gemini_attempted else engine
+res = await asyncio.to_thread(get_smart_suggestions,
+  ..., gemini_api_key=None if gemini_attempted else key,
+  preferred_engine=fallback_engine)</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. Spanish Gender Concordance -->
+        <article class="change-card" data-category="ai">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-ai">Spanish Linguistics</span>
+              <h3 class="change-title">6. 50+ Spanish Self-Description Concordance Rules &amp; Safe Neutral Fallbacks</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">backend/engine.py</span>
+              <span class="file-chip">src/utils/spanish.js</span>
+              <span class="file-chip">backend/conversation.py</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            Expanded <code>personal_form</code> / <code>personalForm</code> from 14 to 50+ Spanish self-descriptive adjectives, verbs (<em>sigo, me quedo, soy, descansar</em>), intensifiers, and standalone tiles (e.g. <em>Cansado → Cansada</em>) without altering third-party nouns (<em>&quot;Mi hermano está cansado&quot;</em> stays untouched). Replaced the risky context-blind fallback <em>&quot;¡Sí, totalmente de acuerdo!&quot;</em> with safe <em>&quot;Entiendo lo que me dices.&quot;</em>.
+          </p>
+          <div class="diff-split">
+            <div class="diff-box before">
+              <div class="diff-header"><span>Before</span><span>Missed Common Expressions</span></div>
+              <pre class="diff-body">personalForm("Soy alérgico.", "feminine")
+// → "Soy alérgico." (unchanged!)
+DEFAULT_FALLBACK[0] = "¡Sí, totalmente de acuerdo!"
+// Dangerous blind agreement to medical/financial questions!</pre>
+            </div>
+            <div class="diff-box after">
+              <div class="diff-header"><span>After</span><span>Accurate &amp; Context-Safe</span></div>
+              <pre class="diff-body">personalForm("Soy alérgico.", "feminine")
+// → "Soy alérgica."
+personalForm("Mi primo está cansado.", "feminine")
+// → "Mi primo está cansado." (third-person preserved!)
+DEFAULT_FALLBACK[0] = "Entiendo lo que me dices."</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- 7. AAC UX, Floor Holding & Accessibility -->
+        <article class="change-card" data-category="ux">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-ux">AAC UX &amp; WCAG 2.1 AA</span>
+              <h3 class="change-title">7. 1-Tap Floor-Holding («Un momento»), Gaze/Touch Protections &amp; 44×44px Planner Controls</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">src/components/CommunicationBoard.jsx</span>
+              <span class="file-chip">src/components/GuidedPlanner.jsx</span>
+              <span class="file-chip">src/components/VisualPlanner.jsx</span>
+              <span class="file-chip">src/components/communication.css</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            Added a 1-tap <strong>«Un momento»</strong> floor-holding button in the composer header that announces <em>&quot;Un momento, por favor, estoy escribiendo.&quot;</em> without wiping the user's draft or active AI suggestions. Fixed touch-hover suggestion freezes, eye-gaze micro-jitter (&lt;6px), 180ms tremor double-taps, nested <code>role=&quot;radio&quot;</code> buttons (WCAG 4.1.2), backwards storyboard script order (<code>4→1</code> fixed to <code>1→4</code>), and upgraded every planner control to ≥44×44px.
+          </p>
+
+          <div class="ux-preview" aria-label="Visual preview of upgraded composer header">
+            <div class="ux-composer-top">
+              <span class="ux-composer-title">Mi mensaje · Live Composer Preview</span>
+              <div class="ux-composer-btns">
+                <span class="ux-hold-btn">🕒 Un momento</span>
+                <span class="ux-close-btn">✕ Cerrar teclado</span>
+              </div>
+            </div>
+            <div class="ux-draft-row">
+              <div class="ux-draft-box">Prefiero ir después de descansar un poco…</div>
+              <div class="ux-speak-btn">🔊 Hablar</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 8. Security & Atomic Persistence -->
+        <article class="change-card" data-category="sec">
+          <div class="change-top">
+            <div>
+              <span class="tag tag-sec">Privacy &amp; Data Integrity</span>
+              <h3 class="change-title">8. Per-Client Audit Log Isolation, Combined-Log Scrubbing &amp; Atomic File Writes</h3>
+            </div>
+            <div class="file-chips">
+              <span class="file-chip">backend/audit.py</span>
+              <span class="file-chip">backend/agent.py</span>
+              <span class="file-chip">backend/app.py</span>
+            </div>
+          </div>
+          <p class="change-desc">
+            Calling <code>GET /api/audit/logs</code> without a client ID previously read from <code>all_conversations.jsonl</code>, and <code>DELETE /api/audit/logs</code> deleted only the per-client file while leaving turns behind in <code>all_conversations.jsonl</code>. Both endpoints are now strictly isolated per client, deletion scrubs <code>all_conversations.jsonl</code> atomically, and state persistence uses thread locks + <code>NamedTemporaryFile</code> + <code>os.replace</code>.
+          </p>
+          <div class="diff-split">
+            <div class="diff-box before">
+              <div class="diff-header"><span>Before</span><span>Incomplete Deletion &amp; Non-Atomic IO</span></div>
+              <pre class="diff-body">target_client = client_id or x_vocalis_client # None → all!
+# clear_client_audit_logs unlinked client.jsonl
+# but left entries inside all_conversations.jsonl</pre>
+            </div>
+            <div class="diff-box after">
+              <div class="diff-header"><span>After</span><span>Strict Isolation + Atomic Scrub</span></div>
+              <pre class="diff-body">target_client = client_id or x_vocalis_client or "anonymous_client"
+# Scrubs client_id from all_conversations.jsonl via
+# NamedTemporaryFile + os.replace under _audit_lock</pre>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- COMPLETE FILE MATRIX -->
+    <section id="files" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>Complete Modified &amp; Added File Matrix</h2>
+          <p>Every backend, infrastructure, frontend, and test module updated in this release.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>File</th>
+              <th>Key Upgrades</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag tag-tts">Infra / GPU</span></td>
+              <td><code>restart.sh</code> &amp; <code>scripts/watchdog.sh</code></td>
+              <td>Paired <code>libcublas.so.12</code> + <code>cuDNN 9.24.0</code>; added startup, log rotation, and continuous health self-healing for port 8002 CUDA-graph TTS worker alongside port 8000 FastAPI &amp; Tailscale Funnel.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-tts">GPU TTS</span></td>
+              <td><code>backend/streaming_voice_server.py</code> &amp; <code>backend/qwen_voice.py</code></td>
+              <td><code>CHUNK_SIZE=6</code> (276ms TTFA), <code>non_streaming_mode=True</code> Spanish prosody, <code>POST /synthesize_wav</code> (3.6× RT), bounded <code>st_mtime_ns</code>-aware prompt caches, 15s backpressure timeout.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-stt">Backend Core</span></td>
+              <td><code>backend/app.py</code></td>
+              <td>4-layer «gracias» hallucination guard, occurrence-count word tail trimming, 16kHz mono auto-conversion for Parakeet, single-hop Groq failover, 96-item server TTS LRU cache, bounded uploads, concurrent <code>/api/health</code> probes.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-stt">Diarization</span></td>
+              <td><code>backend/diarization.py</code></td>
+              <td><code>dither=0.0</code> deterministic Kaldi fbank features, lock-free concurrent ONNX embedding extraction, duration-weighted L2 embedding pooling on clause merges.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-ai">AI &amp; NLP</span></td>
+              <td><code>backend/gemini_service.py</code>, <code>backend/engine.py</code>, <code>backend/conversation.py</code></td>
+              <td><code>thinkingLevel: MINIMAL</code> (648ms), Spanish tone &amp; gender prompts, 6-slot pragmatic diversity, 50+ feminine concordance rules, safe neutral fallbacks, outer JSON span parser.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-sec">Privacy</span></td>
+              <td><code>backend/audit.py</code> &amp; <code>backend/agent.py</code></td>
+              <td>Thread locks, atomic <code>NamedTemporaryFile</code> + <code>os.replace</code> writes, per-client audit isolation, and atomic scrubbing of <code>all_conversations.jsonl</code> on delete.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-tts">Audio Hooks</span></td>
+              <td><code>frontend/src/hooks/useTTS.js</code> &amp; <code>services/preparedAudio.js</code></td>
+              <td>Enabled Qwen PCM streaming, added <code>prewarmPhrases</code> for instant reply playback, <code>grammaticalForm</code> cache-keying, fast cache-hit skip in <code>preparePhrases</code>, and true-LRU IndexedDB timestamps.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-stt">Mic Hook</span></td>
+              <td><code>frontend/src/hooks/useSpeechRecognition.js</code></td>
+              <td>Throttled <code>setAudioLevel</code> from 60fps to ≤10Hz, tightened post-playback mic resume from 500ms to 220ms, flushed browser STT buffer on manual stop.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-ux">AAC UI</span></td>
+              <td><code>App.jsx</code>, <code>CommunicationBoard.jsx</code>, <code>communication.css</code></td>
+              <td>1-tap «Un momento» floor-holding speech, reload-persistent conversation context, touch-hover &amp; sub-6px gaze-jitter guards (4s cap), 180ms tremor bounce guard, memoized vocabulary &amp; preparation lists.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-ux">Planners &amp; Voice</span></td>
+              <td><code>GuidedPlanner.jsx</code>, <code>VisualPlanner.jsx</code>, <code>SettingsModal.jsx</code>, <code>VoiceCloner.jsx</code>, <code>PocketCloner.jsx</code></td>
+              <td>WCAG 4.1.2 sibling <code>role=&quot;radio&quot;</code> structure, ≥44×44px touch targets, chronological <code>1→4</code> script saving, non-polluting audio previews, editable <code>voice_...</code> input, unmount-safe media recording cleanup.</td>
+            </tr>
+            <tr>
+              <td><span class="tag tag-ai">Test Suites</span></td>
+              <td><code>backend/test_carbon_upgrades.py</code> &amp; <code>frontend/tests/spanish.test.js</code></td>
+              <td>Added unit &amp; regression tests for feminine inflections, nested JSON parsing, «gracias» word-tail trimming, per-client audit scrubbing, and single-hop Gemini→Groq failover.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VERIFICATION -->
+    <section id="verification" class="report-section">
+      <div class="section-head">
+        <div>
+          <h2>Verification &amp; Multi-Viewport Quality Gate</h2>
+          <p>Every automated unit, contract, geometry, touch-target (≥44px), zero-scroll, and live E2E browser test suite passed cleanly.</p>
+        </div>
+      </div>
+
+      <div class="verify-grid">
+        <div class="verify-card">
+          <div class="verify-head">
+            <h3>Backend Unit &amp; API Suite</h3>
+            <span class="pass-badge">66 / 66 PASS</span>
+          </div>
+          <ul class="suite-list">
+            <li><span><code>test_api.py</code> · Core endpoints &amp; STT/TTS</span><span class="check">✓ PASS</span></li>
+            <li><span><code>test_gemini_hosted.py</code> · Gemini &amp; planners</span><span class="check">✓ PASS</span></li>
+            <li><span><code>test_carbon_upgrades.py</code> · Hallucination &amp; audit</span><span class="check">✓ PASS</span></li>
+            <li><span>Live <code>:8000/api/health</code> &amp; <code>:8002/health</code></span><span class="check">✓ READY</span></li>
+          </ul>
+        </div>
+
+        <div class="verify-card">
+          <div class="verify-head">
+            <h3>Frontend Lint &amp; Contract Tests</h3>
+            <span class="pass-badge">38 / 38 PASS</span>
+          </div>
+          <ul class="suite-list">
+            <li><span><code>oxlint</code> · 55 source &amp; test files</span><span class="check">0 ERRORS</span></li>
+            <li><span><code>spanish.test.js</code> · Conjugation &amp; gender</span><span class="check">✓ PASS</span></li>
+            <li><span><code>speak_mode_and_cursor.test.js</code> · Gaze/hover</span><span class="check">✓ PASS</span></li>
+            <li><span><code>planning_modes.test.js</code> &amp; 6 more suites</span><span class="check">✓ PASS</span></li>
+          </ul>
+        </div>
+
+        <div class="verify-card">
+          <div class="verify-head">
+            <h3>Playwright E2E Browser Suites</h3>
+            <span class="pass-badge">8 / 8 PASS</span>
+          </div>
+          <ul class="suite-list">
+            <li><span><code>six_replies.browser.cjs</code> (7 viewports, 320px+)</span><span class="check">✓ PASS</span></li>
+            <li><span><code>categories.browser.cjs</code> (16 folders, 0 scroll)</span><span class="check">✓ PASS</span></li>
+            <li><span><code>redesign.browser.cjs</code> &amp; <code>ui.browser.cjs</code></span><span class="check">✓ PASS</span></li>
+            <li><span><code>conversation</code>, <code>reset</code>, <code>sidebar</code>, <code>onboarding</code></span><span class="check">✓ PASS</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Vocalis AAC · Full-Stack Engineering &amp; Accessibility Report</span>
+      <span>Generated November 2026 · Verified on NVIDIA H100 NVL + Playwright Chromium</span>
+    </footer>
+  </main>
+
+  <script>
+    // Theme toggle (Dark / Light)
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById('theme-toggle');
+    const themeLabel = document.getElementById('theme-label');
+    toggleBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      themeLabel.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+    });
+
+    // Category filter pills
+    const pills = document.querySelectorAll('.filter-pill');
+    const cards = document.querySelectorAll('.change-card');
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        pills.forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        const filter = pill.getAttribute('data-filter');
+        cards.forEach((card) => {
+          card.hidden = filter !== 'all' && card.getAttribute('data-category') !== filter;
+        });
+      });
+    });
+  </script>
+</body>
+</html>

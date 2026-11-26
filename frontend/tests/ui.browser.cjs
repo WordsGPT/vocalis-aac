@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.addInitScript(() => {
-        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' }));
+        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_language_v1', 'es'); localStorage.setItem('vocalis_welcome_video_v1', JSON.stringify({ status: 'completed' }));
         localStorage.setItem('vocalis_settings', JSON.stringify({ ttsMode: 'browser', userContext: 'Contexto anterior.' }));
         localStorage.removeItem('vocalis_history');
         window.speechSynthesis.speak = utterance => { window.testUtterance = utterance; };
@@ -25,7 +25,7 @@ const assert = require('node:assert/strict');
       });
       await page.goto(process.env.VOCALIS_TEST_URL || 'http://127.0.0.1:8000');
       await page.locator('.aac-partner-input summary').click();
-      await page.getByRole('textbox', { name: 'Mensaje del interlocutor' }).fill('¿Vamos al parque?');
+      await page.getByRole('textbox', { name: 'Mensaje de la otra persona' }).fill('¿Vamos al parque?');
       await page.getByRole('button', { name: 'Generar respuestas', exact: true }).click();
       await page.getByRole('button', { name: /Decir respuesta 8:/ }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -66,7 +66,7 @@ const assert = require('node:assert/strict');
       assert.equal(requests.at(-1).user_context, 'Me llamo Clara. Prefiero pasear por la mañana.', 'Regeneration must use the newly saved context');
       await page.locator('.aac-topic-chip').filter({ hasText: 'Parque' }).click();
       await page.locator('.aac-partner-input summary').click();
-      await page.getByRole('textbox', { name: 'Mensaje del interlocutor' }).fill('¿Y mañana?');
+      await page.getByRole('textbox', { name: 'Mensaje de la otra persona' }).fill('¿Y mañana?');
       await page.getByRole('button', { name: 'Generar respuestas', exact: true }).click();
       await page.waitForFunction(() => document.querySelector('.aac-active-topic-badge'));
       assert.equal(requests.at(-1).focus_topic, 'Parque', 'New turns must respect the selected topic');
@@ -79,13 +79,15 @@ const assert = require('node:assert/strict');
     }
     const denied = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await denied.addInitScript(() => {
-      localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' }));
+      localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_language_v1', 'es'); localStorage.setItem('vocalis_welcome_video_v1', JSON.stringify({ status: 'completed' }));
       localStorage.setItem('vocalis_show_transcript', 'false');
       navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Permission denied', 'NotAllowedError'); };
     });
     await denied.route('**/api/**', route => route.fulfill({ json: [] }));
     await denied.goto(process.env.VOCALIS_TEST_URL || 'http://127.0.0.1:8000');
-    await denied.getByRole('alert').filter({ hasText: 'Permite el acceso al micrófono en tu navegador y pulsa Escuchar.' }).waitFor();
+    // Listening starts by default in Conversation view; tap only if it is off.
+    if (await denied.locator('.aac-listen[aria-pressed="false"]').count()) await denied.locator('.aac-listen').click();
+    await denied.getByRole('alert').filter({ hasText: 'Permite el acceso al micrófono en tu navegador y toca Escuchar.' }).waitFor();
     assert.equal(await denied.locator('#conversation-hearing').isVisible(), false);
     console.log('PASS denied microphone shows actionable guidance even with transcript hidden');
     await denied.close();

@@ -31,7 +31,7 @@ test('ContextModal component has accessible dialog, input, shortcuts and templat
   assert.ok(content.includes('role="dialog"'), 'ContextModal must have role=dialog');
   assert.ok(content.includes('aria-modal="true"'), 'ContextModal must be aria-modal=true');
   assert.ok(content.includes('user-context-textarea'), 'ContextModal must have user-context-textarea id');
-  assert.ok(content.includes('Guardar contexto'), 'ContextModal must have save button');
+  assert.ok(content.includes('onClick={handleSave}'), 'ContextModal must have save button');
   assert.ok(content.includes('insertTemplate'), 'ContextModal must have template quick starters');
   assert.ok(content.includes('onSaveContext'), 'ContextModal must call onSaveContext');
 });
@@ -74,10 +74,12 @@ test('Partner correction form expands gracefully and focuses input in conversati
   const jsxPath = path.resolve('src/components/CommunicationBoard.jsx');
   const jsx = fs.readFileSync(jsxPath, 'utf8');
 
+  const uiMsg = fs.readFileSync(path.resolve('src/i18n/uiMessages.js'), 'utf8');
+
   assert.ok(jsx.includes('partnerDetailsRef'), 'Must have partnerDetailsRef');
   assert.ok(jsx.includes('partnerInputRef'), 'Must have partnerInputRef');
   assert.ok(jsx.includes('has-partner-open'), 'Must add has-partner-open class when open');
-  assert.ok(jsx.includes('Escribir o corregir'), 'Must provide Escribir o corregir trigger');
+  assert.ok(uiMsg.includes('Escribir o corregir'), 'Must provide Escribir o corregir trigger');
 
   const cssPath = path.resolve('src/components/communication.css');
   const css = fs.readFileSync(cssPath, 'utf8');

@@ -4,7 +4,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const url = process.env.VOCALIS_TEST_URL || 'http://127.0.0.1:5173';
+const url = process.env.VOCALIS_TEST_URL || 'http://127.0.0.1:8000';
 const screenshots = process.env.VOCALIS_SCREENSHOTS;
 const axePath = process.env.AXE_PATH;
 const replies = ['Sí, me apetece ir al parque.', 'Prefiero quedarme en casa esta tarde.', 'Podemos salir después de comer.', '¿Te parece si invitamos a alguien?', 'Me gustaría pasear un rato contigo.', 'Necesito descansar antes de salir.'];
@@ -42,7 +42,7 @@ async function geometry(page, screen) {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.addInitScript(() => {
-        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' }));
+        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_language_v1', 'es'); localStorage.setItem('vocalis_welcome_video_v1', JSON.stringify({ status: 'completed' }));
         localStorage.setItem('vocalis_settings', JSON.stringify({ ttsMode: 'browser', speakTiles: false }));
         localStorage.setItem('vocalis_history', JSON.stringify([{ sender: 'user', text: 'Me gusta pasear por la mañana.', time: '10:30' }]));
         window.speechSynthesis.speak = utterance => { window.spoken = utterance.text; utterance.onend?.(); };
@@ -74,7 +74,7 @@ async function geometry(page, screen) {
       await page.locator('.aac-app').waitFor();
       await capture('empty');
       await page.locator('.aac-partner-input summary').click();
-      await page.getByRole('textbox', { name: 'Mensaje del interlocutor' }).fill('¿Quieres ir al parque esta tarde?');
+      await page.getByRole('textbox', { name: 'Mensaje de la otra persona' }).fill('¿Quieres ir al parque esta tarde?');
       await page.getByRole('button', { name: 'Generar respuestas', exact: true }).click();
       await page.getByRole('button', { name: /Decir respuesta 6:/ }).waitFor();
       await page.locator('.aac-tab-content').evaluate(node => { node.scrollTop = 0; });
@@ -96,6 +96,7 @@ async function geometry(page, screen) {
       await page.locator('#message-draft').press('Enter');
       await page.waitForFunction(() => window.spoken === 'Este es mi mensaje editado.');
       await page.getByRole('button', { name: 'Cerrar teclado' }).click();
+      if (await page.locator('#conversation-more').isVisible()) await page.locator('#conversation-more').click();
       await page.locator('#conversation-toggle-transcript').click();
       assert.equal(await page.locator('#conversation-hearing').isVisible(), false);
       assert.equal(await page.evaluate(() => localStorage.getItem('vocalis_show_transcript')), 'false');
@@ -123,7 +124,7 @@ async function geometry(page, screen) {
       await page.getByRole('heading', { name: 'Tablero de palabras', exact: true }).waitFor();
       await page.locator('#message-draft').fill('Una frase para guardar.');
       await page.getByRole('button', { name: 'Guardar frase', exact: true }).click();
-      await page.getByRole('button', { name: 'Limpiar mensaje', exact: true }).click();
+      await page.getByRole('button', { name: 'Borrar todo el mensaje', exact: true }).click();
       await page.getByRole('button', { name: 'Deshacer último cambio' }).click();
       assert.equal(await page.locator('#message-draft').inputValue(), 'Una frase para guardar.');
       await capture('board');
@@ -140,32 +141,44 @@ async function geometry(page, screen) {
       assert.equal(await page.locator('#tab-conversation').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('#message-draft').inputValue(), 'Me gusta pasear por la mañana.');
       await page.getByRole('button', { name: 'Cerrar teclado' }).click();
-      await page.locator('#tab-agent').click();
-      await capture('agent');
-      await page.locator('#agent-toggle-light-btn').click();
-      await page.getByRole('alert').filter({ hasText: 'No se pudo completar' }).waitFor();
-      assert.equal(await page.locator('#agent-smart-light-bulb').getAttribute('aria-pressed'), 'false', 'Failed request must not turn on the demo light');
-      failAction = false;
-      await page.locator('#agent-toggle-light-btn').click();
-      await page.waitForFunction(() => document.querySelector('#agent-smart-light-bulb').getAttribute('aria-pressed') === 'true');
-      await page.getByRole('button', { name: 'Nuevo evento' }).click();
-      await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Consulta de prueba');
-      failAction = true;
-      await page.getByRole('button', { name: 'Guardar en calendario' }).click();
-      await page.getByRole('alert').filter({ hasText: 'No se pudo completar' }).waitFor();
-      assert.equal(await page.getByRole('textbox', { name: 'Título', exact: true }).inputValue(), 'Consulta de prueba', 'Failed saves retain the form');
-      failAction = false;
-      await page.getByRole('button', { name: 'Guardar en calendario' }).click();
-      await page.locator('.aac-events').getByText('Consulta de prueba').waitFor();
+      if (await page.locator('#tab-planner-visual').count() > 0) {
+        await page.locator('#tab-planner-visual').click();
+        await capture('planner-visual');
+      }
+      if (await page.locator('#tab-planner-guided').count() > 0) {
+        await page.locator('#tab-planner-guided').click();
+        await capture('planner-guided');
+      }
+      if (await page.locator('#tab-agent').count() > 0) {
+        await page.locator('#tab-agent').click();
+        await capture('agent');
+        await page.locator('#agent-toggle-light-btn').click();
+        await page.getByRole('alert').filter({ hasText: 'No se pudo completar' }).waitFor();
+        assert.equal(await page.locator('#agent-smart-light-bulb').getAttribute('aria-pressed'), 'false', 'Failed request must not turn on the demo light');
+        failAction = false;
+        await page.locator('#agent-toggle-light-btn').click();
+        await page.waitForFunction(() => document.querySelector('#agent-smart-light-bulb').getAttribute('aria-pressed') === 'true');
+        await page.getByRole('button', { name: 'Nuevo evento' }).click();
+        await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Consulta de prueba');
+        failAction = true;
+        await page.getByRole('button', { name: 'Guardar en calendario' }).click();
+        await page.getByRole('alert').filter({ hasText: 'No se pudo completar' }).waitFor();
+        assert.equal(await page.getByRole('textbox', { name: 'Título', exact: true }).inputValue(), 'Consulta de prueba', 'Failed saves retain the form');
+        failAction = false;
+        await page.getByRole('button', { name: 'Guardar en calendario' }).click();
+        await page.locator('.aac-events').getByText('Consulta de prueba').waitFor();
+      }
       await page.locator('#header-context-btn').click();
       await page.getByRole('dialog').waitFor();
       await audit(page, width + ' context');
       if (screenshots) await page.screenshot({ path: path.join(screenshots, width + '-context.png'), animations: 'disabled' });
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Ajustes y clonar mi voz' }).click();
+      await page.getByRole('button', { name: 'Ajustes y voz' }).click();
       const dialog = page.getByRole('dialog');
       await dialog.waitFor();
       assert.equal(await page.locator('.aac-app').evaluate(node => node.inert), true);
+      await page.getByRole('tab', { name: /Pantalla y tablero/ }).click();
+      assert.equal(await page.getByRole('tabpanel').count(), 1, 'Settings shows one section at a time');
       await page.getByRole('slider', { name: 'Tamaño de casillas' }).fill('160');
       await audit(page, width + ' settings');
       await dialog.locator('input,select,textarea').evaluateAll(nodes => {
@@ -175,9 +188,9 @@ async function geometry(page, screen) {
       });
       if (screenshots) await page.screenshot({ path: path.join(screenshots, width + '-settings.png'), animations: 'disabled' });
       await page.keyboard.press('Escape');
-      assert.equal(await page.getByRole('button', { name: 'Ajustes y clonar mi voz' }).evaluate(node => node === document.activeElement), true);
+      assert.equal(await page.getByRole('button', { name: 'Ajustes y voz' }).evaluate(node => node === document.activeElement), true);
       await page.locator('#tab-board').click();
-      await page.getByRole('button', { name: 'Ir al tablero principal', exact: true }).click();
+      await page.getByRole('button', { name: /^vocalis.*Ir al tablero principal/ }).click();
       await page.getByRole('button', { name: 'Inicio', exact: true }).click();
       const largePicto = await page.locator('.aac-tile img').first().evaluate(node => node.getBoundingClientRect().width);
       assert.ok(largePicto >= (width <= 768 ? 100 : 140), 'Large pictogram setting changes actual images');

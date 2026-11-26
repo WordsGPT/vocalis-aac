@@ -1,14 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { cloneVoiceFromAudio } from '../services/api';
+import { useI18n } from '../i18n';
 
-const CONSENT = 'Soy el propietario de esta voz y doy mi consentimiento para que Google la utilice para crear un modelo de voz sintética.';
-
-export async function toWav(file) {
+// oxlint-disable-next-line react/only-export-components
+export async function toWav(file, maxDurationError = 'Cada grabación debe durar menos de 30 segundos.') {
   const context = new AudioContext();
   try {
     const decoded = await context.decodeAudioData(await file.arrayBuffer());
     const duration = decoded.duration;
-    if (duration > 30) throw new Error('Cada grabación debe durar menos de 30 segundos.');
+    if (duration > 30) {
+      const tooLong = new Error(maxDurationError);
+      tooLong.translated = true;
+      throw tooLong;
+    }
     const sampleRate = 24000;
     const frames = Math.round(duration * sampleRate);
     const offline = new OfflineAudioContext(1, frames, sampleRate);
@@ -36,124 +41,216 @@ export async function toWav(file) {
   } finally { await context.close(); }
 }
 
+// Maps getUserMedia/MediaRecorder failures to existing translated microphone messages.
+// oxlint-disable-next-line react/only-export-components
+export function micErrorKey(error) {
+  if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') return 'stt.error.micDenied';
+  if (error?.name === 'NotFoundError') return 'stt.error.micNotFound';
+  if (error?.name === 'NotReadableError') return 'stt.error.micBusy';
+  return 'stt.error.micGeneric';
+}
+
+// t() returns the key itself when a translation is missing; fall back to an existing key.
+// oxlint-disable-next-line react/only-export-components
+export function translateOr(t, key, fallbackKey, params) {
+  const value = t(key, params);
+  return value === key ? t(fallbackKey, params) : value;
+}
+
 export function VoiceCloner({ onCloned, authenticated = true, authRequired = false, isQwen = true }) {
+  const { t } = useI18n();
   const [files, setFiles] = useState({ reference: null, consent: null });
   const [active, setActive] = useState(null);
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const recorder = useRef(null);
   const stream = useRef(null);
-  useEffect(() => () => {
-    if (recorder.current?.state === 'recording') recorder.current.stop();
-    stream.current?.getTracks().forEach(track => track.stop());
+  // Guards the async getUserMedia window so a double tap cannot open two streams.
+  const startingRef = useRef(false);
+  const timerRef = useRef(null);
+  const unmountedRef = useRef(false);
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      clearTimeout(timerRef.current);
+      if (recorder.current?.state === 'recording') recorder.current.stop();
+      stream.current?.getTracks().forEach((track) => track.stop());
+    };
   }, []);
 
   const choose = async (kind, file) => {
-    if (!file) return;
+    if (!file || unmountedRef.current) return;
     try {
-      const converted = await toWav(file);
-      setFiles(previous => ({ ...previous, [kind]: converted }));
-      setStatus('Grabación lista.');
-    } catch (error) { setStatus(error.message); }
+      const converted = await toWav(file, t('voiceCloner.maxDurationError'));
+      if (unmountedRef.current) return;
+      setFiles((previous) => ({ ...previous, [kind]: converted }));
+      setStatus(t('voiceCloner.recordingReady'));
+    } catch (error) {
+      console.warn('Voice sample could not be processed:', error);
+      if (!unmountedRef.current) {
+        setStatus(error?.translated ? error.message : translateOr(t, 'voiceCloner.decodeError', 'pocketCloner.saveError'));
+      }
+    }
   };
 
   const record = async (kind) => {
-    if (active) { recorder.current?.stop(); return; }
+    if (active) { clearTimeout(timerRef.current); recorder.current?.stop(); return; }
+    if (startingRef.current) return;
+    startingRef.current = true;
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (unmountedRef.current) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
       stream.current = media;
       const parts = [];
       const current = new MediaRecorder(media);
       recorder.current = current;
-      current.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
+      current.ondataavailable = (event) => { if (event.data.size) parts.push(event.data); };
       current.onstop = async () => {
-        media.getTracks().forEach(track => track.stop());
+        clearTimeout(timerRef.current);
+        media.getTracks().forEach((track) => track.stop());
+        if (unmountedRef.current) return;
         setActive(null);
         await choose(kind, new Blob(parts, { type: current.mimeType }));
       };
       current.start();
       setActive(kind);
-      setTimeout(() => { if (current.state === 'recording') current.stop(); }, 30000);
-    } catch (error) { setStatus(`No se pudo grabar: ${error.message}`); }
+      timerRef.current = setTimeout(() => { if (current.state === 'recording') current.stop(); }, 30000);
+    } catch (error) {
+      console.warn('Voice sample recording failed:', error);
+      if (!unmountedRef.current) setStatus(t(micErrorKey(error)));
+    } finally {
+      startingRef.current = false;
+    }
   };
 
   const create = async () => {
     if (!files.reference) return;
     if (isQwen) {
       if (files.reference.duration < 6 || files.reference.duration > 30) {
-        setStatus('La muestra debe durar entre 6 y 30 segundos (recomendado 8–15s).');
+        setStatus(t('voiceCloner.qwenDurationError'));
         return;
       }
     } else {
       if (!files.consent) return;
       if (files.reference.duration < 10 || files.reference.duration > 30 || files.consent.duration < 2) {
-        setStatus('La muestra debe durar entre 10 y 30 segundos y el consentimiento al menos 2 segundos.');
+        setStatus(t('voiceCloner.geminiDurationError'));
         return;
       }
     }
     setSaving(true);
-    setStatus('Creando y guardando la voz…');
+    setStatus(t('voiceCloner.creatingStatus'));
     try {
       const result = await cloneVoiceFromAudio(files.reference.wav, files.consent?.wav);
       onCloned?.(result.voice_id || 'qwen-clone');
       setStatus(isQwen
-        ? '¡Voz clonada con éxito en el servidor GPU con Qwen3-TTS!'
-        : `Voz creada. Guarda este ID para usarla en otro dispositivo: ${result.voice_id}`);
-    } catch (error) { setStatus(error.message); }
-    finally { setSaving(false); }
+        ? t('voiceCloner.qwenSuccess')
+        : t('voiceCloner.geminiSuccess', { voiceId: result.voice_id }));
+    } catch (error) {
+      console.warn('Voice cloning failed:', error);
+      setStatus(translateOr(t, 'voiceCloner.cloneError', 'pocketCloner.saveError'));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (authRequired && !authenticated) return <div className="voice-cloner mt-4 rounded-xl border p-4 text-sm text-slate-300">
-    Inicia sesión arriba para crear y usar una voz personal.
-  </div>;
+  const fileButton = (kind) => (
+    <label className="settings-btn settings-file-label">
+      {t('voiceCloner.uploadAudio')}
+      <input
+        type="file"
+        accept="audio/*"
+        className="settings-file-input"
+        disabled={saving || !!active}
+        onChange={(event) => { choose(kind, event.target.files?.[0]); event.target.value = ''; }}
+      />
+    </label>
+  );
 
-  if (isQwen) {
-    return <div className="voice-cloner mt-4 rounded-xl border border-blue-500/40 bg-blue-950/20 p-4 text-sm text-slate-200">
-      <div className="flex items-center justify-between mb-1">
-        <h4 className="font-bold m-0 text-blue-200">Clonar voz en el servidor con Qwen3-TTS</h4>
-        <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/30 text-blue-300 font-mono">GPU Server</span>
+  if (!isQwen && authRequired && !authenticated) {
+    return (
+      <div className="voice-cloner">
+        <p>{t('voiceCloner.loginRequired')}</p>
       </div>
-      <p className="text-xs text-slate-400 mb-3">Graba entre 6 y 30 segundos (recomendado 8–15s) de tu voz en español hablando con naturalidad. Qwen3-TTS procesará la muestra directamente en la GPU del servidor.</p>
-      <div className="my-3">
-        <div className="flex gap-2 items-center flex-wrap">
-          <button type="button" disabled={saving || (active && active !== 'reference')} onClick={() => record('reference')}
-            className={`p-2 rounded font-semibold text-white transition-colors ${active === 'reference' ? 'bg-red-600 animate-pulse' : 'bg-blue-600 hover:bg-blue-500'}`}>
-            {active === 'reference' ? 'Detener grabación' : 'Grabar muestra (6-30s)'}
-          </button>
-          <label className="p-2 rounded bg-slate-700 hover:bg-slate-600 cursor-pointer text-slate-200">Subir audio
-            <input type="file" accept="audio/*" className="hidden" disabled={saving || !!active}
-              onChange={event => { choose('reference', event.target.files?.[0]); event.target.value = ''; }} />
-          </label>
-          {files.reference && <span className="text-xs text-emerald-300 font-medium">✓ Muestra lista · {Math.round(files.reference.duration)} s</span>}
-        </div>
-      </div>
-      <button type="button" onClick={create} disabled={saving || !!active || !files.reference}
-        className="w-full p-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white font-bold transition-colors">
-        {saving ? 'Guardando en GPU…' : 'Crear y usar voz con Qwen3-TTS'}
-      </button>
-      {status && <p role="status" className="text-xs mt-2 text-slate-300">{status}</p>}
-    </div>;
+    );
   }
 
-  return <div className="voice-cloner mt-4 rounded-xl border p-4 text-sm text-slate-200">
-    <h4 className="font-bold m-0">Crear mi voz con Gemini</h4>
-    <p className="text-xs text-slate-400">La persona propietaria de la voz debe ser adulta. Graba las dos muestras seguidas, con el mismo micrófono en un lugar tranquilo, sin unir grabaciones distintas.</p>
-    {[['reference', 'Muestra de voz: habla con naturalidad durante 10–30 segundos.'],
-      ['consent', `Consentimiento: di exactamente «${CONSENT}»`]].map(([kind, label]) =>
-      <div key={kind} className="my-3">
-        <p className="text-xs mb-1">{label}</p>
-        <div className="flex gap-2 items-center">
-          <button type="button" disabled={saving || (active && active !== kind)} onClick={() => record(kind)}
-            className="p-2 rounded bg-violet-700 text-white">{active === kind ? 'Detener' : 'Grabar'}</button>
-          <label className="p-2 rounded bg-slate-700 cursor-pointer">Subir audio
-            <input type="file" accept="audio/*" className="hidden" disabled={saving || !!active}
-              onChange={event => { choose(kind, event.target.files?.[0]); event.target.value = ''; }} />
-          </label>
-          {files[kind] && <span className="text-xs">Listo · {Math.round(files[kind].duration)} s</span>}
+  if (isQwen) {
+    return (
+      <div className="voice-cloner">
+        <p>{t('voiceCloner.qwenDesc')}</p>
+        <div className="voice-cloner-row">
+          <button
+            type="button"
+            disabled={saving || (active && active !== 'reference')}
+            onClick={() => record('reference')}
+            className={`settings-btn ${active === 'reference' ? 'settings-btn-recording' : 'settings-btn-primary'}`}
+          >
+            {active === 'reference' ? t('voiceCloner.stopRecording') : t('voiceCloner.recordSample')}
+          </button>
+          {fileButton('reference')}
+          {files.reference && (
+            <span className="voice-cloner-ready">
+              <Check aria-hidden="true" />
+              <span>{t('voiceCloner.sampleReady', { seconds: Math.round(files.reference.duration) })}</span>
+            </span>
+          )}
         </div>
-      </div>)}
-    <button type="button" onClick={create} disabled={saving || !!active || !files.reference || !files.consent}
-      className="w-full p-2 rounded bg-violet-600 disabled:opacity-40 text-white font-bold">{saving ? 'Creando…' : 'Crear y usar esta voz'}</button>
-    {status && <p role="status" className="text-xs mt-2">{status}</p>}
-  </div>;
+        <button
+          type="button"
+          onClick={create}
+          disabled={saving || !!active || !files.reference}
+          className="settings-btn settings-btn-primary settings-btn-block"
+        >
+          {saving ? t('voiceCloner.savingGpu') : t('voiceCloner.createQwenBtn')}
+        </button>
+        {status && <p role="status" className="settings-status">{status}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="voice-cloner">
+      <p className="voice-cloner-title">{t('voiceCloner.geminiTitle')}</p>
+      <p>{t('voiceCloner.geminiDesc')}</p>
+      {[
+        ['reference', t('voiceCloner.geminiRefLabel')],
+        ['consent', t('voiceCloner.geminiConsentLabel', { consent: t('voiceCloner.consentPhrase') })],
+      ].map(([kind, label]) => (
+        <div key={kind} className="voice-cloner-step-block">
+          <p className="voice-cloner-step">{label}</p>
+          <div className="voice-cloner-row">
+            <button
+              type="button"
+              disabled={saving || (active && active !== kind)}
+              onClick={() => record(kind)}
+              className={`settings-btn ${active === kind ? 'settings-btn-recording' : 'settings-btn-primary'}`}
+            >
+              {active === kind ? t('common.stop') : t('voiceCloner.record')}
+            </button>
+            {fileButton(kind)}
+            {files[kind] && (
+              <span className="voice-cloner-ready">
+                <Check aria-hidden="true" />
+                <span>{t('voiceCloner.readySeconds', { seconds: Math.round(files[kind].duration) })}</span>
+              </span>
+            )}
+          </div>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={create}
+        disabled={saving || !!active || !files.reference || !files.consent}
+        className="settings-btn settings-btn-primary settings-btn-block"
+      >
+        {saving ? t('voiceCloner.creating') : t('voiceCloner.createGeminiBtn')}
+      </button>
+      {status && <p role="status" className="settings-status">{status}</p>}
+    </div>
+  );
 }

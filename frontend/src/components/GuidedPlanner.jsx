@@ -1,45 +1,125 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, Volume2, Plus, Play, CheckCircle2, ChevronRight, ChevronLeft, RotateCcw, X, Check, ArrowRight, MessageSquare, ShieldAlert } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  Sparkles,
+  Volume2,
+  Plus,
+  Play,
+  CheckCircle2,
+  ChevronRight,
+  ChevronLeft,
+  Loader2,
+  X,
+  Check,
+  Send,
+  Trash2,
+  Stethoscope,
+  Pill,
+  ClipboardList,
+  Moon,
+  HeartHandshake,
+  MessageCircle,
+  Car,
+  Sun,
+  Coffee,
+  Smile,
+  Ear,
+  PartyPopper,
+  Tag,
+  RefreshCw,
+  Utensils,
+  HelpCircle,
+  BarChart3,
+  Calendar,
+  FileText,
+  Clock,
+  MapPin,
+  Heart,
+  MessageSquare,
+  ShieldAlert,
+  Hand,
+  ThumbsUp,
+  ThumbsDown,
+} from 'lucide-react';
 import { pictogramPath } from './vocabulary';
-import { RECIPIENTS } from './VisualPlanner';
+import { getRecipients, handleRovingKeyDown } from './VisualPlanner';
 import { fetchGuidedStoryboard } from '../services/api';
+import { useI18n } from '../i18n';
 
-const GOAL_PRESETS_BY_RECIPIENT = {
+const GOAL_PRESETS_ES = {
   medico: [
-    { id: 'sintoma', label: 'Describir un dolor o síntoma que me preocupa', icon: '🩺' },
-    { id: 'medicacion', label: 'Consultar dudas sobre la medicación o dosis', icon: '💊' },
-    { id: 'pruebas', label: 'Preguntar por resultados de pruebas médicas', icon: '📋' },
-    { id: 'habitos', label: 'Explicar cómo estoy durmiendo o comiendo', icon: '🌙' },
+    { id: 'sintoma', label: 'Describir un dolor o síntoma que me preocupa', Icon: Stethoscope },
+    { id: 'medicacion', label: 'Consultar dudas sobre la medicación o dosis', Icon: Pill },
+    { id: 'pruebas', label: 'Preguntar por resultados de pruebas médicas', Icon: ClipboardList },
+    { id: 'habitos', label: 'Explicar cómo estoy durmiendo o comiendo', Icon: Moon },
   ],
   familia: [
-    { id: 'ayuda', label: 'Pedir ayuda con una tarea o gestión de casa', icon: '🤝' },
-    { id: 'hablar', label: 'Hablar de algo personal que me preocupa', icon: '💬' },
-    { id: 'plan', label: 'Proponer un plan o paseo juntos este fin de semana', icon: '🚗' },
-    { id: 'dia', label: 'Contarles cómo ha ido mi día y cómo me siento', icon: '☀️' },
+    { id: 'ayuda', label: 'Pedir ayuda con una tarea o gestión de casa', Icon: HeartHandshake },
+    { id: 'hablar', label: 'Hablar de algo personal que me preocupa', Icon: MessageCircle },
+    { id: 'plan', label: 'Proponer un plan o paseo juntos este fin de semana', Icon: Car },
+    { id: 'dia', label: 'Contarles cómo ha ido mi día y cómo me siento', Icon: Sun },
   ],
   amigo: [
-    { id: 'quedar', label: 'Proponer quedar a tomar algo y charlar', icon: '☕' },
-    { id: 'anecdota', label: 'Contar una anécdota divertida o curiosa', icon: '😄' },
-    { id: 'apoyo', label: 'Desahogarme y pedir su opinión de amigo/a', icon: '👂' },
-    { id: 'planes', label: 'Hacer planes para ir al cine, parque o evento', icon: '🎉' },
+    { id: 'quedar', label: 'Proponer quedar a tomar algo y charlar', Icon: Coffee },
+    { id: 'anecdota', label: 'Contar una anécdota divertida o curiosa', Icon: Smile },
+    { id: 'apoyo', label: 'Desahogarme y pedir su opinión de amigo/a', Icon: Ear },
+    { id: 'planes', label: 'Hacer planes para ir al cine, parque o evento', Icon: PartyPopper },
   ],
   tienda: [
-    { id: 'precio', label: 'Preguntar el precio y si tienen más tallas/modelos', icon: '🏷️' },
-    { id: 'devolucion', label: 'Hacer una devolución o cambio de producto', icon: '🔄' },
-    { id: 'pedir', label: 'Pedir algo específico en un mostrador o restaurante', icon: '🍽️' },
-    { id: 'duda', label: 'Preguntar cómo funciona un servicio o garantía', icon: '❓' },
+    { id: 'precio', label: 'Preguntar el precio y si tienen más tallas/modelos', Icon: Tag },
+    { id: 'devolucion', label: 'Hacer una devolución o cambio de producto', Icon: RefreshCw },
+    { id: 'pedir', label: 'Pedir algo específico en un mostrador o restaurante', Icon: Utensils },
+    { id: 'duda', label: 'Preguntar cómo funciona un servicio o garantía', Icon: HelpCircle },
   ],
   trabajo: [
-    { id: 'coordinar', label: 'Coordinar una tarea y consultar dudas al equipo', icon: '📊' },
-    { id: 'reunion', label: 'Pedir una breve reunión de seguimiento', icon: '📅' },
-    { id: 'avance', label: 'Presentar el avance de lo que he estado haciendo', icon: '📑' },
-    { id: 'plazo', label: 'Avisar sobre tiempos o pedir una adaptación', icon: '⏱️' },
+    { id: 'coordinar', label: 'Coordinar una tarea y consultar dudas al equipo', Icon: BarChart3 },
+    { id: 'reunion', label: 'Pedir una breve reunión de seguimiento', Icon: Calendar },
+    { id: 'avance', label: 'Presentar el avance de lo que he estado haciendo', Icon: FileText },
+    { id: 'plazo', label: 'Avisar sobre tiempos o pedir una adaptación', Icon: Clock },
   ],
   general: [
-    { id: 'consulta', label: 'Hacer una consulta o pedir una indicación', icon: '🗺️' },
-    { id: 'agradecer', label: 'Agradecer una atención y despedirme cordialmente', icon: '🙏' },
-    { id: 'explicar', label: 'Explicar que uso comunicador y necesito paciencia', icon: '🗣️' },
-    { id: 'limite', label: 'Decir que no con educación y poner un límite', icon: '🛑' },
+    { id: 'consulta', label: 'Hacer una consulta o pedir una indicación', Icon: MapPin },
+    { id: 'agradecer', label: 'Agradecer una atención y despedirme cordialmente', Icon: Heart },
+    { id: 'explicar', label: 'Explicar que uso comunicador y necesito paciencia', Icon: MessageSquare },
+    { id: 'limite', label: 'Decir que no con educación y poner un límite', Icon: ShieldAlert },
+  ],
+};
+
+const GOAL_PRESETS_EN = {
+  medico: [
+    { id: 'sintoma', label: 'Describe pain or a symptom that worries me', Icon: Stethoscope },
+    { id: 'medicacion', label: 'Ask questions about medication or dosage', Icon: Pill },
+    { id: 'pruebas', label: 'Ask about medical test results', Icon: ClipboardList },
+    { id: 'habitos', label: 'Explain how I have been sleeping or eating', Icon: Moon },
+  ],
+  familia: [
+    { id: 'ayuda', label: 'Ask for help with a home task or errand', Icon: HeartHandshake },
+    { id: 'hablar', label: 'Talk about something personal on my mind', Icon: MessageCircle },
+    { id: 'plan', label: 'Suggest a weekend plan or outing together', Icon: Car },
+    { id: 'dia', label: 'Share how my day went and how I feel', Icon: Sun },
+  ],
+  amigo: [
+    { id: 'quedar', label: 'Suggest meeting up for a drink and chat', Icon: Coffee },
+    { id: 'anecdota', label: 'Share a fun or interesting story', Icon: Smile },
+    { id: 'apoyo', label: 'Open up and ask for a friend’s advice', Icon: Ear },
+    { id: 'planes', label: 'Make plans for a movie, park, or event', Icon: PartyPopper },
+  ],
+  tienda: [
+    { id: 'precio', label: 'Ask the price and if other sizes/models are available', Icon: Tag },
+    { id: 'devolucion', label: 'Make a return or exchange an item', Icon: RefreshCw },
+    { id: 'pedir', label: 'Order something specific at a counter or restaurant', Icon: Utensils },
+    { id: 'duda', label: 'Ask how a service or warranty works', Icon: HelpCircle },
+  ],
+  trabajo: [
+    { id: 'coordinar', label: 'Coordinate a task and ask the team questions', Icon: BarChart3 },
+    { id: 'reunion', label: 'Request a short follow-up meeting', Icon: Calendar },
+    { id: 'avance', label: 'Present progress on what I have been working on', Icon: FileText },
+    { id: 'plazo', label: 'Update on timing or request an accommodation', Icon: Clock },
+  ],
+  general: [
+    { id: 'consulta', label: 'Ask a question or request directions', Icon: MapPin },
+    { id: 'agradecer', label: 'Thank someone warmly and say goodbye', Icon: Heart },
+    { id: 'explicar', label: 'Explain that I use a communicator and need patience', Icon: MessageSquare },
+    { id: 'limite', label: 'Politely say no and set a boundary', Icon: ShieldAlert },
   ],
 };
 
@@ -48,15 +128,24 @@ export function GuidedPlanner({
   onSelectRecipient,
   plannedPhrases = [],
   onAddPlannedPhrase,
+  onRemovePlannedPhrase,
+  onClearPlannedPhrases,
   onSpeak,
   onInsertIntoComposer,
   settings = {},
   tts = {},
 }) {
-  const [activeGoal, setActiveGoal] = useState('');
+  const { lang, locale, isEnglish, t } = useI18n();
+  const recipients = getRecipients(lang);
+  const presetsByRecipient = isEnglish ? GOAL_PRESETS_EN : GOAL_PRESETS_ES;
+
+  const [goalByRecipient, setGoalByRecipient] = useState({});
   const [customGoal, setCustomGoal] = useState('');
   const [storyboard, setStoryboard] = useState(null);
-  const [selectedOptions, setSelectedOptions] = useState({}); // stageId -> optionIndex
+  const [storyboardOffline, setStoryboardOffline] = useState(false);
+  // Which recipient/goal the current storyboard was generated for.
+  const [storyboardFor, setStoryboardFor] = useState(null);
+  const [selectedOptions, setSelectedOptions] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [currentLiveStep, setCurrentLiveStep] = useState(0);
@@ -64,38 +153,45 @@ export function GuidedPlanner({
   const [toastMessage, setToastMessage] = useState(null);
   const abortControllerRef = useRef(null);
 
-  const presets = GOAL_PRESETS_BY_RECIPIENT[recipient] || GOAL_PRESETS_BY_RECIPIENT.general;
-  const activeRecipientData = RECIPIENTS.find(r => r.id === recipient) || RECIPIENTS[0];
+  const [prevLang, setPrevLang] = useState(lang);
+  if (lang !== prevLang) {
+    setPrevLang(lang);
+    setGoalByRecipient({});
+    setCustomGoal('');
+    setStoryboard(null);
+    setStoryboardFor(null);
+  }
 
-  // Pick default preset on mount or recipient change
-  useEffect(() => {
-    if (presets.length > 0 && !activeGoal) {
-      setActiveGoal(presets[0].label);
-    }
-  }, [recipient]);
+  const presets = presetsByRecipient[recipient] || presetsByRecipient.general;
+  const activeRecipientData = recipients.find((r) => r.id === recipient) || recipients[0];
+  // No goal is preselected: opening this tab (including during the guided tour)
+  // must not start a paid AI request. Generation only happens on a button press.
+  const selectedGoal = goalByRecipient[recipient] || '';
+  const goalToGenerate = customGoal.trim() || selectedGoal;
+  const storyboardRecipientData = recipients.find((r) => r.id === storyboardFor?.recipient) || activeRecipientData;
 
-  const handleGenerateStoryboard = async (goalText) => {
-    const goalToUse = goalText || activeGoal || customGoal || presets[0]?.label || 'Conversación guiada';
-    setIsLoading(true);
+  useEffect(() => () => {
     abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
+  }, []);
 
+  const runStoryboardFetch = useCallback(async (goalToUse, controller, recipientToUse) => {
     try {
       const res = await fetchGuidedStoryboard({
-        recipient,
+        recipient: recipientToUse,
         goal: goalToUse,
         tone: settings.tone || 'natural',
         grammaticalForm: settings.grammaticalForm || 'masculine',
         userContext: settings.userContext || '',
+        language: locale,
         signal: controller.signal,
       });
 
-      if (res?.stages) {
+      if (!controller.signal.aborted && res?.stages) {
         setStoryboard(res.stages);
-        // Default each stage to option 0
+        setStoryboardOffline(res.offline === true || res.engine === 'client-offline');
+        setStoryboardFor({ recipient: recipientToUse, goal: goalToUse });
         const initialSelections = {};
-        res.stages.forEach(st => { initialSelections[st.id] = 0; });
+        res.stages.forEach((st) => { initialSelections[st.id] = 0; });
         setSelectedOptions(initialSelections);
         setCompletedSteps({});
         setCurrentLiveStep(0);
@@ -105,42 +201,55 @@ export function GuidedPlanner({
         console.error('Error generating storyboard:', err);
       }
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  };
+  }, [settings.tone, settings.grammaticalForm, settings.userContext, locale]);
 
-  // Generate when recipient or selected preset changes
-  useEffect(() => {
-    if (activeGoal) {
-      handleGenerateStoryboard(activeGoal);
+  const handleGenerateStoryboard = useCallback(async (goalText, recipientToUse = recipient) => {
+    const goalToUse = (goalText || '').trim();
+    if (!goalToUse) return;
+    setIsLoading(true);
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    await runStoryboardFetch(goalToUse, controller, recipientToUse);
+  }, [recipient, runStoryboardFetch]);
+
+  const handleGenerateForSelection = () => {
+    if (!goalToGenerate || isLoading) return;
+    if (customGoal.trim()) {
+      setGoalByRecipient((prev) => ({ ...prev, [recipient]: customGoal.trim() }));
     }
-  }, [activeGoal, recipient, settings.grammaticalForm]);
+    handleGenerateStoryboard(goalToGenerate);
+  };
 
   const handleSelectOptionForStage = (stageId, optionIndex) => {
-    setSelectedOptions(prev => ({ ...prev, [stageId]: optionIndex }));
+    setSelectedOptions((prev) => ({ ...prev, [stageId]: optionIndex }));
   };
 
-  // Add all selected options to planned phrases library
   const handleAddAllToPlan = () => {
     if (!storyboard || !onAddPlannedPhrase) return;
+    const nowStamp = Date.now();
+    const timeLabel = new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     storyboard.forEach((stage, idx) => {
       const optIdx = selectedOptions[stage.id] ?? 0;
       const text = stage.options[optIdx];
       if (text) {
         onAddPlannedPhrase({
-          id: `guided-${Date.now()}-${idx}`,
+          id: `guided-${nowStamp}-${idx}`,
           text,
           recipient,
           stage: stage.title,
-          time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+          time: timeLabel,
         });
       }
     });
-    setToastMessage('¡Las 4 etapas se han añadido a tu Guion!');
+    setToastMessage(t('guidedPlanner.addedAllToast'));
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Live Mode Helpers
   const startLiveMode = () => {
     setIsLiveMode(true);
     setCurrentLiveStep(0);
@@ -154,26 +263,21 @@ export function GuidedPlanner({
     const text = stage.options[optIdx];
     if (text && onSpeak) {
       onSpeak(text);
-      setCompletedSteps(prev => ({ ...prev, [currentLiveStep]: true }));
+      setCompletedSteps((prev) => ({ ...prev, [currentLiveStep]: true }));
     }
   };
 
   const currentStage = storyboard ? storyboard[currentLiveStep] : null;
   const currentStageText = currentStage ? currentStage.options[selectedOptions[currentStage.id] ?? 0] : '';
+  const currentStageCleanTitle = currentStage?.title ? currentStage.title.replace(/^\d+\.\s*/, '') : '';
 
   return (
     <div className="aac-planner aac-guided-planner">
       {/* Header */}
       <div className="aac-planner-hero aac-guided-hero">
         <div className="aac-planner-hero-info">
-          <span className="aac-planner-badge aac-guided-badge">
-            <Sparkles size={14} aria-hidden="true" />
-            Técnica 2: Storyboard Conversacional & Modo En Directo
-          </span>
-          <h1>Guión Guiado por Etapas</h1>
-          <p>
-            Estructura conversaciones completas en 4 fases naturales: <strong>Saludo y aviso</strong>, <strong>Idea principal</strong>, <strong>Respuestas a preguntas previsibles</strong> y <strong>Cierre</strong>. Todo a 1 toque, con opción de presentación en vivo sin estrés.
-          </p>
+          <h1>{t('guidedPlanner.title')}</h1>
+          <p>{t('guidedPlanner.subtitle')}</p>
         </div>
       </div>
 
@@ -185,32 +289,40 @@ export function GuidedPlanner({
       )}
 
       {/* Recipient Selection */}
-      <section className="aac-planner-section aac-recipient-section" aria-label="Destinatario de la conversación">
+      <section className="aac-planner-section aac-recipient-section" aria-label={t('guidedPlanner.recipientSectionAria')}>
         <div className="aac-section-title-row">
-          <h2>¿Con quién es la conversación?</h2>
-          <span className="aac-section-hint">Selecciona el rol para enfocar las 4 etapas</span>
+          <h2>{t('guidedPlanner.whoHeading')}</h2>
+          <span className="aac-section-hint">{t('guidedPlanner.whoHint')}</span>
         </div>
-        <div className="aac-recipient-grid" role="radiogroup" aria-label="Destinatario de la conversación">
-          {RECIPIENTS.map((rec) => {
+        <div className="aac-recipient-grid" role="radiogroup" aria-label={t('guidedPlanner.recipientSectionAria')}>
+          {recipients.map((rec, recIdx) => {
             const isSelected = recipient === rec.id;
+            const isFocusable = isSelected || (!recipients.some((r) => r.id === recipient) && recIdx === 0);
+            const RecIcon = rec.Icon;
             return (
               <button
                 key={rec.id}
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
+                tabIndex={isFocusable ? 0 : -1}
                 className={`aac-recipient-card ${isSelected ? 'is-selected' : ''}`}
                 onClick={() => onSelectRecipient && onSelectRecipient(rec.id)}
+                onKeyDown={(event) => handleRovingKeyDown(event, recIdx, recipients.length, (i) => onSelectRecipient && onSelectRecipient(recipients[i].id))}
               >
-                <div className="aac-recipient-picto-wrap">
+                <span className="aac-recipient-picto-wrap">
                   <img src={pictogramPath(rec.picto)} alt="" className="aac-recipient-picto" />
-                  <span className="aac-recipient-emoji" aria-hidden="true">{rec.icon}</span>
-                </div>
-                <div className="aac-recipient-text">
+                  {RecIcon && (
+                    <span className="aac-recipient-emoji" aria-hidden="true">
+                      <RecIcon size={12} strokeWidth={2.4} />
+                    </span>
+                  )}
+                </span>
+                <span className="aac-recipient-text">
                   <strong>{rec.label}</strong>
                   <span>{rec.desc}</span>
-                </div>
-                {isSelected && <span className="aac-recipient-check"><Check size={16} /></span>}
+                </span>
+                {isSelected && <span className="aac-recipient-check" aria-hidden="true"><Check size={16} /></span>}
               </button>
             );
           })}
@@ -218,26 +330,31 @@ export function GuidedPlanner({
       </section>
 
       {/* Goal Selector */}
-      <section className="aac-planner-section aac-goal-section" aria-label="Objetivo de la conversación">
+      <section className="aac-planner-section aac-goal-section" aria-label={t('guidedPlanner.goalSectionAria')}>
         <div className="aac-section-title-row">
-          <h2>¿Cuál es el objetivo principal de esta conversación?</h2>
-          <span className="aac-section-hint">Toca un objetivo habitual o escribe el tuyo</span>
+          <h2>{t('guidedPlanner.goalHeading')}</h2>
+          <span className="aac-section-hint">{t('guidedPlanner.goalHint')}</span>
         </div>
-        <div className="aac-goal-chips" role="group" aria-label="Objetivos sugeridos">
+        <div className="aac-goal-chips" role="group" aria-label={t('guidedPlanner.goalChipsAria')}>
           {presets.map((p) => {
-            const isSelected = activeGoal === p.label;
+            const isSelected = !customGoal.trim() && selectedGoal === p.label;
+            const PresetIcon = p.Icon;
             return (
               <button
                 key={p.id}
                 type="button"
                 className={`aac-goal-chip ${isSelected ? 'is-active' : ''}`}
                 onClick={() => {
-                  setActiveGoal(p.label);
+                  setGoalByRecipient((prev) => ({ ...prev, [recipient]: p.label }));
                   setCustomGoal('');
                 }}
                 aria-pressed={isSelected}
               >
-                <span className="aac-goal-chip-icon" aria-hidden="true">{p.icon}</span>
+                {PresetIcon && (
+                  <span className="aac-goal-chip-icon" aria-hidden="true">
+                    <PresetIcon size={16} />
+                  </span>
+                )}
                 <span>{p.label}</span>
               </button>
             );
@@ -253,35 +370,130 @@ export function GuidedPlanner({
             onChange={(e) => setCustomGoal(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && customGoal.trim()) {
-                setActiveGoal(customGoal.trim());
+                e.preventDefault();
+                handleGenerateForSelection();
               }
             }}
-            placeholder="O escribe otro objetivo diferente (ej. Explicar que prefiero otra cita)..."
-            aria-label="Objetivo personalizado"
+            maxLength={300}
+            placeholder={t('guidedPlanner.customGoalPlaceholder')}
+            aria-label={t('guidedPlanner.customGoalAria')}
           />
           <button
             type="button"
             className="aac-tool aac-goal-apply-btn"
-            disabled={!customGoal.trim() || isLoading}
-            onClick={() => setActiveGoal(customGoal.trim())}
+            disabled={!goalToGenerate || isLoading}
+            onClick={handleGenerateForSelection}
           >
-            <Sparkles size={16} />
-            <span>Generar Guión</span>
+            {isLoading ? <Loader2 size={16} className="aac-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+            <span>{isLoading ? t('visualPlanner.generating') : t('guidedPlanner.generateScriptBtn')}</span>
           </button>
         </div>
       </section>
 
-      {/* ========================================================================= */}
+      {/* Saved Script Drawer */}
+      {!isLiveMode && plannedPhrases.length > 0 && (
+        <section className="aac-planner-section aac-guided-saved-script" aria-label={t('guidedPlanner.savedScriptAria')}>
+          <div className="aac-guided-saved-header">
+            <div>
+              <h2>
+                {t('guidedPlanner.savedScriptTitle', {
+                  count: plannedPhrases.length,
+                  unit: plannedPhrases.length === 1 ? t('guidedPlanner.phraseUnitSingular') : t('guidedPlanner.phraseUnitPlural'),
+                })}
+              </h2>
+              <p className="aac-section-subtitle">{t('guidedPlanner.savedScriptSubtitle')}</p>
+            </div>
+            <div className="aac-guided-saved-actions">
+              <button
+                type="button"
+                className="aac-tool aac-speak-all-btn aac-guided-speak-all"
+                onClick={() => {
+                  const fullText = plannedPhrases.map((p) => p.text).join(' ');
+                  if (onSpeak) onSpeak(fullText);
+                }}
+                title={t('guidedPlanner.speakAllTitle')}
+              >
+                <Volume2 size={17} />
+                <span>{t('visualPlanner.speakAllBtn')}</span>
+              </button>
+              {onClearPlannedPhrases && (
+                <button
+                  type="button"
+                  className="aac-icon-tool"
+                  onClick={onClearPlannedPhrases}
+                  title={t('visualPlanner.clearScriptTitle')}
+                  aria-label={t('visualPlanner.clearScriptAria')}
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+          <ol className="aac-guided-saved-list">
+            {plannedPhrases.map((phrase, idx) => {
+              const recLabel = recipients.find((r) => r.id === phrase.recipient)?.label || recipients[recipients.length - 1].label;
+              return (
+                <li key={phrase.id || idx} className="aac-guided-saved-pill">
+                  <div className="aac-guided-saved-meta">
+                    <span className="aac-script-num">{idx + 1}</span>
+                    <span className="aac-script-rec-tag">{t('visualPlanner.forRecipient', { label: recLabel })}</span>
+                    {phrase.stage && <span className="aac-guided-stage-tag">{phrase.stage.replace(/^\d+\.\s*/, '')}</span>}
+                  </div>
+                  <p className="aac-guided-saved-text">{phrase.text}</p>
+                  <div className="aac-guided-saved-item-tools">
+                    <button
+                      type="button"
+                      className="aac-script-speak-btn"
+                      onClick={() => onSpeak && onSpeak(phrase.text)}
+                      title={t('guidedPlanner.speakPhraseTitle')}
+                    >
+                      <Volume2 size={15} />
+                      <span>{t('common.speak')}</span>
+                    </button>
+                    {onInsertIntoComposer && (
+                      <button
+                        type="button"
+                        className="aac-script-copy-btn"
+                        onClick={() => onInsertIntoComposer(phrase.text)}
+                        title={t('guidedPlanner.toComposerTitle')}
+                      >
+                        <Send size={14} />
+                        <span>{t('visualPlanner.toMessageBtn')}</span>
+                      </button>
+                    )}
+                    {onRemovePlannedPhrase && (
+                      <button
+                        type="button"
+                        className="aac-script-remove-btn"
+                        onClick={() => onRemovePlannedPhrase(phrase.id, idx)}
+                        title={t('guidedPlanner.removePhraseTitle')}
+                        aria-label={t('guidedPlanner.removePhraseAria')}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
       {/* NORMAL VIEW: 4-STAGE STORYBOARD CARDS */}
-      {/* ========================================================================= */}
       {!isLiveMode && (
-        <section className="aac-planner-section aac-storyboard-section" aria-label="Guión estructurado en 4 etapas">
+        <section className="aac-planner-section aac-storyboard-section" aria-label={t('guidedPlanner.storyboardAria')}>
           <div className="aac-storyboard-header-bar">
             <div>
-              <h2>Guión Estructurado para {activeRecipientData.label}</h2>
-              <p className="aac-section-subtitle">
-                Objetivo: <em>«{activeGoal}»</em> · Elige la opción que mejor exprese tu idea en cada etapa.
-              </p>
+              <h2>{t('guidedPlanner.storyboardTitle', { recipient: storyboardRecipientData.label })}</h2>
+              {storyboardOffline && <p className="aac-conversation-note" role="status">{t('planner.offlineNote')}</p>}
+              {storyboardFor?.goal ? (
+                <p className="aac-section-subtitle">
+                  {t('guidedPlanner.goalLabel')} <em>«{storyboardFor.goal}»</em> · {t('guidedPlanner.storyboardSubtitle')}
+                </p>
+              ) : (
+                <p className="aac-section-subtitle">{t('guidedPlanner.emptyStoryboard')}</p>
+              )}
             </div>
             <div className="aac-storyboard-actions">
               <button
@@ -289,20 +501,20 @@ export function GuidedPlanner({
                 className="aac-tool aac-add-all-plan-btn"
                 disabled={!storyboard || isLoading}
                 onClick={handleAddAllToPlan}
-                title="Añadir estas 4 frases a Mi Guion guardado"
+                title={t('guidedPlanner.saveAllTitle')}
               >
                 <Plus size={16} />
-                <span>Guardar en Mi Guion</span>
+                <span>{t('guidedPlanner.saveAllBtn')}</span>
               </button>
               <button
                 type="button"
                 className="aac-tool aac-live-mode-trigger"
                 disabled={!storyboard || isLoading}
                 onClick={startLiveMode}
-                title="Iniciar la conversación paso a paso en pantalla completa"
+                title={t('guidedPlanner.liveModeTitle')}
               >
                 <Play size={17} />
-                <span>Iniciar Modo En Directo</span>
+                <span>{t('guidedPlanner.liveModeBtn')}</span>
               </button>
             </div>
           </div>
@@ -310,7 +522,7 @@ export function GuidedPlanner({
           {isLoading && (
             <div className="aac-planner-loading aac-guided-loading">
               <span className="aac-loading-dot" />
-              <span>Construyendo el guión conversacional en 4 etapas para {activeRecipientData.label}…</span>
+              <span>{t('guidedPlanner.loadingText', { recipient: activeRecipientData.label })}</span>
             </div>
           )}
 
@@ -321,62 +533,72 @@ export function GuidedPlanner({
                 return (
                   <div key={stage.id} className="aac-stage-block">
                     <div className="aac-stage-title-row">
-                      <span className="aac-stage-pill">Etapa {sIdx + 1} de 4</span>
+                      <span className="aac-stage-pill">{t('guidedPlanner.stagePill', { num: sIdx + 1 })}</span>
                       <h3>{stage.title}</h3>
                       <button
                         type="button"
                         className="aac-stage-refresh-btn"
-                        onClick={() => handleGenerateStoryboard(activeGoal)}
-                        title="Generar otras 3 opciones para este objetivo"
-                        aria-label="Generar nuevas opciones"
+                        onClick={() => handleGenerateStoryboard(storyboardFor?.goal, storyboardFor?.recipient)}
+                        title={t('guidedPlanner.varyTitle')}
                       >
-                        <RotateCcw size={14} />
-                        <span>Variar</span>
+                        <RefreshCw size={14} aria-hidden="true" />
+                        <span>{t('guidedPlanner.varyBtn')}</span>
                       </button>
                     </div>
 
                     <div className="aac-stage-options-grid" role="radiogroup" aria-label={stage.title}>
                       {stage.options.map((optText, oIdx) => {
+                        const chosenExists = chosenIdx >= 0 && chosenIdx < stage.options.length;
                         const isChosen = chosenIdx === oIdx;
-                        const toneTag = oIdx === 0 ? 'Directa' : oIdx === 1 ? 'Suave' : 'Detallada';
+                        const toneTag = oIdx === 0 ? t('guidedPlanner.toneDirect') : oIdx === 1 ? t('guidedPlanner.toneGentle') : t('guidedPlanner.toneDetailed');
                         return (
                           <div
                             key={oIdx}
                             className={`aac-stage-option-card ${isChosen ? 'is-chosen' : ''}`}
-                            onClick={() => handleSelectOptionForStage(stage.id, oIdx)}
-                            role="radio"
-                            aria-checked={isChosen}
-                            tabIndex={0}
-                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSelectOptionForStage(stage.id, oIdx); }}
                           >
-                            <div className="aac-stage-option-header">
-                              <span className="aac-stage-tone-badge">{toneTag}</span>
-                              <div className="aac-stage-option-tools">
-                                <button
-                                  type="button"
-                                  className="aac-stage-listen-tool"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (onSpeak) onSpeak(optText);
-                                  }}
-                                  title="Escuchar con mi voz"
-                                  aria-label="Escuchar frase"
-                                >
-                                  <Volume2 size={16} />
-                                </button>
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={isChosen}
+                              tabIndex={isChosen || (!chosenExists && oIdx === 0) ? 0 : -1}
+                              className="aac-stage-option-select"
+                              onClick={() => handleSelectOptionForStage(stage.id, oIdx)}
+                              onKeyDown={(event) => handleRovingKeyDown(event, oIdx, stage.options.length, (i) => handleSelectOptionForStage(stage.id, i))}
+                            >
+                              <span className="aac-stage-option-header">
+                                <span className="aac-stage-tone-badge">{toneTag}</span>
                                 {isChosen && (
-                                  <span className="aac-stage-chosen-icon" title="Opción seleccionada">
+                                  <span className="aac-stage-chosen-icon" aria-hidden="true">
                                     <CheckCircle2 size={18} />
                                   </span>
                                 )}
-                              </div>
-                            </div>
-                            <p className="aac-stage-option-text">{optText}</p>
-                            <div className="aac-stage-option-footer">
-                              <span className="aac-stage-pick-label">
-                                {isChosen ? '✓ Seleccionada para el guión' : 'Toca para elegir esta opción'}
                               </span>
-                            </div>
+                              <span className="aac-stage-option-text">{optText}</span>
+                              <span className="aac-stage-option-footer">
+                                <span className="aac-stage-pick-label">
+                                  {isChosen ? (
+                                    <>
+                                      <Check size={13} aria-hidden="true" />
+                                      <span>{t('guidedPlanner.selectedForScript')}</span>
+                                    </>
+                                  ) : (
+                                    t('guidedPlanner.tapToSelect')
+                                  )}
+                                </span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="aac-stage-listen-tool"
+                              onClick={() => {
+                                if (tts?.speak) tts.speak(optText);
+                                else if (onSpeak) onSpeak(optText);
+                              }}
+                              title={t('visualPlanner.listenTitle')}
+                              aria-label={t('guidedPlanner.listenPhraseAria', { text: optText })}
+                            >
+                              <Volume2 size={16} />
+                            </button>
                           </div>
                         );
                       })}
@@ -389,80 +611,74 @@ export function GuidedPlanner({
         </section>
       )}
 
-      {/* ========================================================================= */}
-      {/* LIVE PRESENTATION RUNNER: "MODO EN DIRECTO" */}
-      {/* ========================================================================= */}
+      {/* LIVE PRESENTATION RUNNER */}
       {isLiveMode && storyboard && (
-        <section className="aac-live-presentation-overlay" aria-label="Modo En Directo - Presentación paso a paso">
+        <section className="aac-live-presentation-overlay" aria-label={t('guidedPlanner.liveOverlayAria')}>
           <div className="aac-live-topbar">
             <div className="aac-live-title">
               <span className="aac-live-pulse-dot" />
-              <strong>Modo En Directo Activo</strong>
-              <span>· Hablando con: {activeRecipientData.label}</span>
+              <strong>{t('guidedPlanner.liveActive')}</strong>
+              <span>{t('guidedPlanner.talkingWith', { recipient: activeRecipientData.label })}</span>
             </div>
             <button
               type="button"
               className="aac-tool aac-live-exit-btn"
               onClick={() => setIsLiveMode(false)}
-              aria-label="Salir del Modo En Directo"
             >
-              <X size={18} />
-              <span>Terminar En Directo</span>
+              <X size={18} aria-hidden="true" />
+              <span>{t('guidedPlanner.exitLiveBtn')}</span>
             </button>
           </div>
 
-          {/* Step Stepper Indicator */}
-          <div className="aac-live-stepper" role="progressbar" aria-valuenow={currentLiveStep + 1} aria-valuemin={1} aria-valuemax={storyboard.length}>
+          <nav className="aac-live-stepper" aria-label={t('guidedPlanner.stepperAria')}>
             {storyboard.map((st, idx) => {
               const isCurrent = idx === currentLiveStep;
               const isDone = completedSteps[idx];
+              const shortLabel = (st.title.split('.')[1] || st.title).trim();
               return (
                 <button
                   key={st.id}
                   type="button"
+                  aria-current={isCurrent ? 'step' : undefined}
                   className={`aac-live-step-node ${isCurrent ? 'is-current' : ''} ${isDone ? 'is-done' : ''}`}
                   onClick={() => setCurrentLiveStep(idx)}
                 >
                   <span className="aac-live-step-num">
                     {isDone ? <Check size={14} /> : idx + 1}
                   </span>
-                  <span className="aac-live-step-label">{st.title.split('.')[1] || st.title}</span>
+                  <span className="aac-live-step-label">{shortLabel}</span>
                 </button>
               );
             })}
-          </div>
+          </nav>
 
-          {/* Current Stage Big Card */}
           <div className="aac-live-card-container">
             <span className="aac-live-card-step-badge">
-              Paso {currentLiveStep + 1} de {storyboard.length}: {currentStage?.title}
+              {t('guidedPlanner.stepBadge', { current: currentLiveStep + 1, total: storyboard.length, title: currentStageCleanTitle })}
             </span>
             <div className="aac-live-card-speech-bubble">
               <p className="aac-live-speech-text">{currentStageText}</p>
             </div>
 
-            {/* Giant Speak Button */}
             <button
               type="button"
               className="aac-live-giant-speak-btn"
               onClick={handleLiveSpeakCurrent}
-              aria-label="Hablar esta frase con mi voz"
             >
-              <Volume2 size={36} aria-hidden="true" />
-              <span>HABLAR ESTA FRASE</span>
-              {tts.isSpeaking && <span className="aac-live-speaking-wave">Hablando…</span>}
+              <Volume2 size={32} aria-hidden="true" />
+              <span>{t('guidedPlanner.giantSpeakBtn')}</span>
+              {tts.isSpeaking && <span className="aac-live-speaking-wave">{t('guidedPlanner.speakingWave')}</span>}
             </button>
 
-            {/* Step navigation controls */}
             <div className="aac-live-nav-row">
               <button
                 type="button"
                 className="aac-tool aac-live-nav-prev"
                 disabled={currentLiveStep === 0}
-                onClick={() => setCurrentLiveStep(prev => Math.max(0, prev - 1))}
+                onClick={() => setCurrentLiveStep((prev) => Math.max(0, prev - 1))}
               >
                 <ChevronLeft size={20} />
-                <span>Paso anterior</span>
+                <span>{t('guidedPlanner.prevStep')}</span>
               </button>
 
               <button
@@ -470,47 +686,50 @@ export function GuidedPlanner({
                 className="aac-tool aac-live-nav-next"
                 disabled={currentLiveStep === storyboard.length - 1}
                 onClick={() => {
-                  setCompletedSteps(prev => ({ ...prev, [currentLiveStep]: true }));
-                  setCurrentLiveStep(prev => Math.min(storyboard.length - 1, prev + 1));
+                  setCompletedSteps((prev) => ({ ...prev, [currentLiveStep]: true }));
+                  setCurrentLiveStep((prev) => Math.min(storyboard.length - 1, prev + 1));
                 }}
               >
-                <span>Siguiente paso</span>
+                <span>{t('guidedPlanner.nextStep')}</span>
                 <ChevronRight size={20} />
               </button>
             </div>
           </div>
 
-          {/* Quick Interruption & Safety Bar (Always on screen) */}
-          <div className="aac-live-emergency-bar" role="toolbar" aria-label="Respuestas rápidas para emergencias">
-            <span className="aac-emergency-label">Interrupciones rápidas:</span>
+          <div className="aac-live-emergency-bar" role="toolbar" aria-label={t('guidedPlanner.emergencyBarAria')}>
+            <span className="aac-emergency-label">{t('guidedPlanner.emergencyLabel')}</span>
             <div className="aac-emergency-buttons">
               <button
                 type="button"
                 className="aac-emergency-btn aac-em-wait"
-                onClick={() => onSpeak && onSpeak('Dame un segundo, por favor, estoy buscando mi frase.')}
+                onClick={() => onSpeak && onSpeak(t('guidedPlanner.emWaitPhrase'))}
               >
-                ✋ Dame un segundo
+                <Hand size={16} aria-hidden="true" />
+                <span>{t('guidedPlanner.emWaitBtn')}</span>
               </button>
               <button
                 type="button"
                 className="aac-emergency-btn aac-em-repeat"
-                onClick={() => onSpeak && onSpeak('¿Puedes repetir lo que dijiste, por favor?')}
+                onClick={() => onSpeak && onSpeak(t('guidedPlanner.emRepeatPhrase'))}
               >
-                🔄 ¿Puedes repetir?
+                <RefreshCw size={16} aria-hidden="true" />
+                <span>{t('guidedPlanner.emRepeatBtn')}</span>
               </button>
               <button
                 type="button"
                 className="aac-emergency-btn aac-em-yes"
-                onClick={() => onSpeak && onSpeak('Sí, de acuerdo.')}
+                onClick={() => onSpeak && onSpeak(t('guidedPlanner.emYesPhrase'))}
               >
-                👍 Sí, de acuerdo
+                <ThumbsUp size={16} aria-hidden="true" />
+                <span>{t('guidedPlanner.emYesBtn')}</span>
               </button>
               <button
                 type="button"
                 className="aac-emergency-btn aac-em-no"
-                onClick={() => onSpeak && onSpeak('No, ahora mismo no.')}
+                onClick={() => onSpeak && onSpeak(t('guidedPlanner.emNoPhrase'))}
               >
-                👎 No
+                <ThumbsDown size={16} aria-hidden="true" />
+                <span>{t('guidedPlanner.emNoBtn')}</span>
               </button>
             </div>
           </div>

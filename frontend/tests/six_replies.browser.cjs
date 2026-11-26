@@ -6,14 +6,21 @@ const replies = ['Sí, me apetece ir al parque.', 'Prefiero quedarme en casa est
   try {
     for (const [width, height] of [[1440, 900], [1366, 768], [1024, 768], [768, 1024], [390, 844], [320, 568], [844, 390]]) {
       const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
-      await page.addInitScript(() => { localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_settings', JSON.stringify({ ttsMode: 'browser' })); });
+      await page.addInitScript(() => { localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_language_v1', 'es'); localStorage.setItem('vocalis_welcome_video_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_settings', JSON.stringify({ ttsMode: 'browser' })); });
       await page.route('**/api/**', route => route.fulfill({ json: route.request().url().includes('/suggest') ? { suggestions: replies, should_suggest: true, engine: 'groq', topics: ['Parque', 'Paseo', 'Comida'] } : route.request().url().includes('/session') ? { auth_required: false } : [] }));
-      await page.goto(process.env.VOCALIS_TEST_URL || 'http://127.0.0.1:5173');
+      await page.goto(process.env.VOCALIS_TEST_URL || 'http://127.0.0.1:8000');
       await page.locator('.aac-partner-input summary').click();
-      await page.getByRole('textbox', { name: 'Mensaje del interlocutor' }).fill('¿Quieres ir al parque esta tarde?');
+      await page.getByRole('textbox', { name: 'Mensaje de la otra persona' }).fill('¿Quieres ir al parque esta tarde?');
       await page.getByRole('button', { name: 'Generar respuestas', exact: true }).click();
       await page.locator('.aac-compact-replies').waitFor();
       await page.locator('.aac-tab-content').evaluate(node => { node.scrollTop = 0; });
+      const autoToggle = page.locator('.aac-auto-toggle-btn');
+      assert.equal(await autoToggle.isVisible(), true, 'Auto toggle remains visible with replies at ' + width + 'x' + height);
+      await autoToggle.click();
+      assert.equal(await autoToggle.getAttribute('aria-checked'), 'true', 'Auto toggle turns on at ' + width + 'x' + height);
+      assert.equal(await autoToggle.isVisible(), true, 'Auto toggle stays visible after turning on at ' + width + 'x' + height);
+      await autoToggle.click();
+      assert.equal(await autoToggle.getAttribute('aria-checked'), 'false', 'Auto toggle can be turned back off at ' + width + 'x' + height);
       const geometry = await page.locator('.aac-replies').evaluate(node => {
         const panel = node.closest('.aac-tab-content').getBoundingClientRect();
         return [...node.querySelectorAll('.aac-reply')].map(reply => {

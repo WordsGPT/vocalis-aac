@@ -25,7 +25,18 @@ export async function loadPreparedAudio(key) {
   if (!db) return null;
   return new Promise(resolve => {
     const request = db.transaction(STORE).objectStore(STORE).get(key);
-    request.onsuccess = () => resolve(request.result?.audio || null);
+    request.onsuccess = () => {
+      const record = request.result;
+      if (record?.audio) {
+        try {
+          const touchTx = db.transaction(STORE, 'readwrite');
+          touchTx.objectStore(STORE).put({ ...record, used: Date.now() });
+        } catch { /* Best-effort LRU timestamp refresh. */ }
+        resolve(record.audio);
+      } else {
+        resolve(null);
+      }
+    };
     request.onerror = () => resolve(null);
   });
 }

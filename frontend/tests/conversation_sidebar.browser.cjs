@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.addInitScript(() => {
-        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' }));
+        localStorage.setItem('vocalis_onboarding_v1', JSON.stringify({ status: 'completed' })); localStorage.setItem('vocalis_language_v1', 'es'); localStorage.setItem('vocalis_welcome_video_v1', JSON.stringify({ status: 'completed' }));
         localStorage.setItem('vocalis_settings', JSON.stringify({ ttsMode: 'browser' }));
         localStorage.setItem('vocalis_history', JSON.stringify(Array.from({ length: 18 }, (_, index) => ({
           sender: index % 3 === 2 ? 'user' : 'partner', speaker: 'speaker_' + (index % 2 + 1),

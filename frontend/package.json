@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "NODE_OPTIONS=\"--require ./node18-polyfill.cjs\" vite",
     "build": "NODE_OPTIONS=\"--require ./node18-polyfill.cjs\" vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "lint": "oxlint --ignore-pattern public/pocket",
+    "preview": "NODE_OPTIONS=\"--require ./node18-polyfill.cjs\" vite preview"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

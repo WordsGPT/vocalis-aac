@@ -12,13 +12,15 @@ test('CommunicationBoard renders speak mode button and active heading in convers
   assert.ok(content.includes('speakMode = false'), 'Must accept speakMode prop');
   assert.ok(content.includes('onToggleSpeakMode = () => {}'), 'Must accept onToggleSpeakMode prop');
 
+  const uiMsg = fs.readFileSync(path.resolve('src/i18n/uiMessages.js'), 'utf8');
+
   // Must render conversation-speak-mode button
   assert.ok(content.includes('id="conversation-speak-mode"'), 'Must render #conversation-speak-mode button');
   assert.ok(content.includes('aac-speak-mode-btn'), 'Must have aac-speak-mode-btn class');
-  assert.ok(content.includes('Modo hablar'), 'Must have Modo hablar label');
+  assert.ok(uiMsg.includes('Modo hablar'), 'Must have Modo hablar label');
 
   // Must show speak mode heading and badge
-  assert.ok(content.includes('Qué quieres decir · Dirigir'), 'Must render speak mode heading');
+  assert.ok(uiMsg.includes("'board.speakModeHeading': 'Qué quieres decir'"), 'Must render speak mode heading');
   assert.ok(content.includes('aac-speak-mode-badge'), 'Must render aac-speak-mode-badge');
 });
 
@@ -58,7 +60,9 @@ test('api.js getOfflineSuggestions and getSmartSuggestions support speak mode an
   assert.ok(content.includes("mode = 'reply'"), 'getSmartSuggestions must accept mode parameter');
   assert.ok(content.includes('topicContext = null'), 'getSmartSuggestions must accept topicContext parameter');
   assert.ok(content.includes('mode: mode || \'reply\''), 'Must serialize mode in suggest payload');
-  assert.ok(content.includes('topic_context: topicContext || null'), 'Must serialize topic_context in suggest payload');
+  // topic_context is clipped to the hosted backend's 2000-char limit before serialization.
+  assert.match(content, /topic_context: clip\(topicContext, 2000\) \|\| null/, 'Must serialize (clipped) topic_context in suggest payload');
+  assert.match(content, /focus_topic: clip\(focusTopic, 100\) \|\| null/, 'Must clip focus_topic to 100 chars');
 
   // Test getOfflineSuggestions in speak mode
   const speakOffline = getOfflineSuggestions(4, 'masculine', 'speak');

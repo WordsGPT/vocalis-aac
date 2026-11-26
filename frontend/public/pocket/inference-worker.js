@@ -55,7 +55,7 @@ function bundleDir(language) {
 
 function bundlePath(language, filename) {
     if (filename === "bundle.json" || filename === "tokenizer.model" || filename === "bos_before_voice.npy") {
-        return `/pocket/${language}/${filename}`;
+        return new URL(`./${language}/${filename}`, import.meta.url).href;
     }
     return `${bundleDir(language)}/${filename}`;
 }

@@ -18,14 +18,14 @@ test('AgentPanel.jsx renders smart light demo, calendar demo, and editable memor
   // 1. Smart light demo
   assert.ok(content.includes('agent-smart-light-bulb'), 'Must render smart light bulb element');
   assert.ok(content.includes('agent-toggle-light-btn'), 'Must render light toggle button');
-  assert.ok(content.includes('enciende la luz'), 'Must include a Spanish example command');
+  assert.ok(content.includes("t('agent.commandPlaceholder')") && fs.readFileSync(path.resolve('src/i18n/uiMessages.js'), 'utf8').includes('enciende la luz'), 'Must include a Spanish example command (via i18n)');
   assert.ok(content.includes('green'), 'Must support green light state');
 
   // 2. Calendar demo
   assert.ok(content.includes('calendarEvents'), 'Must accept and render calendarEvents');
   assert.ok(content.includes('onAddCalendarEvent'), 'Must accept onAddCalendarEvent callback');
   assert.ok(content.includes('onDeleteCalendarEvent'), 'Must accept onDeleteCalendarEvent callback');
-  assert.ok(content.includes('Nuevo evento'), 'Must have new event action');
+  assert.ok(content.includes("t('agent.newEvent')") && fs.readFileSync(path.resolve('src/i18n/uiMessages.js'), 'utf8').includes('Nuevo evento'), 'Must have new event action');
 
   // 3. User context / memory editing
   assert.ok(content.includes('agent-edit-context-btn'), 'Must have button to edit user context / memory');
@@ -38,7 +38,7 @@ test('CommunicationBoard.jsx includes agent tab, header light button, and action
   const content = fs.readFileSync(boardPath, 'utf8');
 
   // Agent tab in tabs
-  assert.ok(content.includes("AGENT_ENABLED ? [['agent', Sparkles, 'Agente']] : []"), 'Agent tab stays gated while shelved');
+  assert.ok(content.includes("AGENT_ENABLED ? [['agent', Sparkles, t('board.tab.agent'), t('board.tabShort.agent')]] : []"), 'Agent tab stays gated while shelved');
   assert.ok(content.includes("<AgentPanel"), 'Must render AgentPanel component');
 
   // Header light indicator button
